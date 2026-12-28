@@ -6,20 +6,31 @@ import { deviceLabel, Input } from './input';
 import { LEVELS } from './levels';
 import { createRace, STEP, stepRace, type Race } from './race';
 import { Renderer } from './renderer';
-import { Scene } from './scene';
-import { buildTrack } from './track';
+import { MAP_COLUMNS, Scene } from './scene';
+import { buildTrack, type Track } from './track';
 
 const LAP_CHOICES = [1, 3, 5, 10, 20];
 const DEMO_LANES = [-9, 9, -3, 4];
 
-type Mode = 'lobby' | 'race' | 'results';
+type Mode = 'lobby' | 'tracks' | 'race' | 'results';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const track = buildTrack(LEVELS[0]);
 const atlas = buildAtlas();
-const ground = paintTrack(track);
+
+const built = new Map<number, { track: Track; ground: HTMLCanvasElement }>();
+function loadLevel(i: number) {
+  let entry = built.get(i);
+  if (!entry) {
+    const track = buildTrack(LEVELS[i]);
+    entry = { track, ground: paintTrack(track) };
+    built.set(i, entry);
+  }
+  return entry;
+}
 
 function start(): void {
+  let level = 0;
+  let { track, ground } = loadLevel(level);
   const scene = new Scene(new Renderer(canvas, atlas, ground));
   const input = new Input();
   const sound = new Sound();
@@ -35,12 +46,19 @@ function start(): void {
   let lag = 0;
   let resultsIn = 0;
 
-  const demo = () => {
-    mode = 'lobby';
+  /** Carts drive themselves behind the menus. */
+  const demo = (menuMode: 'lobby' | 'tracks') => {
+    mode = menuMode;
     paused = false;
     race = createRace(track, [0, 1, 2, 3], 9999);
     race.time = 0;
     scene.reset();
+  };
+  const pickLevel = (i: number) => {
+    level = (i + LEVELS.length) % LEVELS.length;
+    ({ track, ground } = loadLevel(level));
+    scene.r.setGround(ground);
+    demo('tracks');
   };
   const newRace = () => {
     mode = 'race';
@@ -52,9 +70,10 @@ function start(): void {
     paused = on;
     pauseReason = reason;
   };
-  demo();
+  demo('lobby');
 
-  const controls = (): Controls[] => race.racers.map((r, i) => (mode === 'lobby'
+  const inMenu = () => mode === 'lobby' || mode === 'tracks';
+  const controls = (): Controls[] => race.racers.map((r, i) => (inMenu()
     ? autopilot(track, r.cart, DEMO_LANES[i], 0.92 - i * 0.03)
     : input.read(players[r.player])));
 
@@ -74,23 +93,34 @@ function start(): void {
       players = players.filter((p) => input.connected(p));
       if (m.left.includes(players[0])) laps = Math.max(0, laps - 1);
       if (m.right.includes(players[0])) laps = Math.min(LAP_CHOICES.length - 1, laps + 1);
-      if (m.start && players.length > 0) newRace();
+      if (m.start && players.length > 0) mode = 'tracks';
+    } else if (mode === 'tracks') {
+      const joined = (list: string[]) => list.filter((d) => players.includes(d));
+      const pad = (d: string) => d.startsWith('pad:');
+      const accelerate = joined(m.accelerate);
+      const brake = joined(m.brake);
+      // On keys, accelerate and brake are up and down. On a pad they are the A and B buttons.
+      const step = joined(m.right).length - joined(m.left).length
+        + MAP_COLUMNS * (brake.filter((d) => !pad(d)).length - accelerate.filter((d) => !pad(d)).length);
+      if (m.back || brake.some(pad)) mode = 'lobby';
+      else if (m.start || accelerate.some(pad)) newRace();
+      else if (step !== 0) pickLevel(level + step);
     } else if (mode === 'race') {
       const gone = players.find((p) => !input.connected(p));
       if (paused) {
-        if (m.back) demo();
+        if (m.back) demo('lobby');
         else if (m.start && !gone) setPaused(false);
       } else if (gone) setPaused(true, `${deviceLabel(gone)} DISCONNECTED`);
       else if (m.start || m.back) setPaused(true);
     } else {
-      if (m.back) demo();
+      if (m.back) demo('tracks');
       else if (m.start) newRace();
     }
   }
 
   function events(): void {
     for (const e of race.events) {
-      if (mode === 'lobby') continue;
+      if (inMenu()) continue;
       if (e.type === 'light') sound.beep(392, 0.18);
       if (e.type === 'go') sound.beep(784, 0.45);
       if (e.type === 'lap') sound.beep(e.final ? 988 : 659, 0.15);
@@ -134,6 +164,7 @@ function start(): void {
 
     scene.world(race, clock);
     if (mode === 'lobby') scene.lobby(players, LAP_CHOICES[laps], input.padCount(), sound.muted, clock);
+    else if (mode === 'tracks') scene.tracks(level, LAP_CHOICES[laps], clock);
     else {
       scene.hud(race, clock);
       if (mode === 'results') scene.results(race, clock);
@@ -153,7 +184,7 @@ function start(): void {
   });
 
   if (import.meta.env.DEV) {
-    Object.assign(window, { game: { get race() { return race; }, get mode() { return mode; }, get players() { return players; }, track, autopilot } });
+    Object.assign(window, { game: { get race() { return race; }, get mode() { return mode; }, get players() { return players; }, get track() { return track; }, autopilot } });
   }
 }
 

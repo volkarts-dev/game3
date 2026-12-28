@@ -1,5 +1,5 @@
 import { collideCarts, IDLE, placeOnGrid, stepCart, type Cart, type Controls } from './cart';
-import { GATES, type Track } from './track';
+import type { Track } from './track';
 
 export const STEP = 1 / 120;
 export const COUNTDOWN = 3;
@@ -60,7 +60,7 @@ export function createRace(track: Track, players: number[], laps: number): Race 
 }
 
 export function currentLap(race: Race, r: Racer): number {
-  return Math.min(race.laps, Math.max(1, Math.floor((r.gates - 1) / GATES) + 1));
+  return Math.min(race.laps, Math.max(1, Math.floor((r.gates - 1) / race.track.gates) + 1));
 }
 
 /** Distance driven past the last gate this racer passed, in [-L/4, 3L/4). */
@@ -114,7 +114,7 @@ function passGates(race: Race, r: Racer): void {
   const past = pastLastGate(race, r);
   if (past < gateLength || past >= 2 * gateLength) return;
   r.gates++;
-  if ((r.gates - 1) % GATES !== 0) return;
+  if ((r.gates - 1) % race.track.gates !== 0) return;
   if (r.gates === 1) {
     r.lapStart = race.time;
     return;
@@ -122,7 +122,7 @@ function passGates(race: Race, r: Racer): void {
   r.lastLap = race.time - r.lapStart;
   r.bestLap = Math.min(r.bestLap ?? Infinity, r.lastLap);
   r.lapStart = race.time;
-  const done = (r.gates - 1) / GATES;
+  const done = (r.gates - 1) / race.track.gates;
   if (done === race.laps) {
     r.finishTime = race.time;
     r.guidance = 'ok';

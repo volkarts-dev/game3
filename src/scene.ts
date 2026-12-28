@@ -4,7 +4,8 @@ import { textWidth } from './font';
 import { deviceLabel, KEY_LAYOUTS } from './input';
 import { currentLap, nextGate, RESCUE_AFTER, standings, timeLeft, type Race, type Racer } from './race';
 import type { Renderer } from './renderer';
-import { BOUNDS, WORLD_H, WORLD_W } from './track';
+import { LEVELS } from './levels';
+import { BOUNDS, buildCentreline, WORLD_H, WORLD_W } from './track';
 
 const INK: RGB = [18, 20, 28];
 const PANEL: RGB = [30, 33, 46];
@@ -29,6 +30,17 @@ export const formatTime = (t: number) => {
 
 /** On for the first part of every period; slow enough to be safe to look at. */
 const blink = (time: number, period = 0.45) => time % period < period * 0.6;
+
+const MAP_SCALE = 0.2;
+export const MAP_COLUMNS = 4;
+
+/** Dots for the small track maps, relative to the map's corner. */
+const MAPS = LEVELS.map((level) => {
+  const { samples, step } = buildCentreline(level);
+  const every = Math.max(1, Math.round(11 / step));
+  return samples.filter((_, i) => i % every === 0)
+    .map((p) => [Math.round(p.x * MAP_SCALE), Math.round((p.y - BOUNDS.y0) * MAP_SCALE)]);
+});
 
 export class Scene {
   private particles: Particle[] = [];
@@ -77,7 +89,7 @@ export class Scene {
     }
     r.endSkids();
 
-    for (const o of race.track.level.obstacles) {
+    for (const o of race.track.obstacles) {
       if (o.kind !== 'sprinkler') continue;
       for (const arm of [0, Math.PI]) {
         if (Math.random() > dt * 70) continue;
@@ -215,6 +227,7 @@ export class Scene {
       for (const racer of race.racers) {
         r.text(`P${racer.player + 1}`, racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
       }
+      r.text(race.track.level.name, WORLD_W / 2, 150, GOLD, 2, 'center', INK);
       const left = Math.ceil(-race.time);
       r.rect(WORLD_W / 2 - 42, 172, 84, 32, INK);
       for (let i = 0; i < 3; i++) r.rect(WORLD_W / 2 - 34 + i * 25, 179, 18, 18, i < 4 - left ? ALERT : [70, 30, 36]);
@@ -279,9 +292,36 @@ export class Scene {
     r.text(`P1 STEERS LAPS  ← ${laps} →`, WORLD_W / 2, 280, players.length ? PAPER : DIM, 1, 'center');
     if (players.length === 0) r.text('2-4 PLAYERS ON ONE SCREEN', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
     else if (blink(time, 1)) {
-      r.text(players.length === 1 ? 'ENTER / START: PRACTICE' : 'ENTER / START: RACE!', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
+      r.text(players.length === 1 ? 'ENTER / START: PRACTICE' : 'ENTER / START: TRACKS', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
     }
     r.text(`BRAKE: LEAVE   ESC: PAUSE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
+  }
+
+  tracks(selected: number, laps: number, time: number): void {
+    const { r } = this;
+    r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
+    r.text('PICK A TRACK', WORLD_W / 2, 22, GOLD, 4, 'center', [120, 40, 40]);
+    const w = 140;
+    const h = 100;
+    const left = (WORLD_W - w * MAP_COLUMNS - 10 * (MAP_COLUMNS - 1)) / 2;
+    MAPS.forEach((dots, i) => {
+      const x = left + (i % MAP_COLUMNS) * (w + 10);
+      const y = 76 + Math.floor(i / MAP_COLUMNS) * (h + 14);
+      const on = i === selected;
+      r.rect(x - 2, y - 2, w + 4, h + 4, on ? (blink(time, 0.9) ? GOLD : PAPER) : INK);
+      r.rect(x, y, w, h, on ? [52, 96, 52] : PANEL);
+      const ox = x + 6;
+      const oy = y + 10;
+      const thick = Math.round(LEVELS[i].halfWidth * 2 * MAP_SCALE) - 2;
+      for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2 - 1, oy + dy - thick / 2 - 1, thick + 2, thick + 2, INK);
+      for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2, oy + dy - thick / 2, thick, thick, on ? PAPER : DIM);
+      const lead = dots[Math.floor((time * 12) % dots.length)];
+      r.rect(ox + dots[0][0] - 1, oy + dots[0][1] - thick / 2 - 1, 2, thick + 2, ALERT);
+      if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
+      r.text(LEVELS[i].name, x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
+    });
+    r.text(`${laps} LAP${laps > 1 ? 'S' : ''}`, WORLD_W / 2, 304, PAPER, 1, 'center');
+    r.text('STEER: CHOOSE   ENTER / START / PAD A: RACE!   ESC / PAD B: BACK', WORLD_W / 2, 322, GOLD, 1, 'center', INK);
   }
 
   results(race: Race, time: number): void {
@@ -306,7 +346,7 @@ export class Scene {
         r.text(`BEST LAP ${formatTime(racer.bestLap)}`, 492, top + 7, racer.bestLap === best ? GOLD : DIM, 1, 'right');
       }
     });
-    if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC: MENU', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
+    if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC: TRACKS', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
   }
 
   pause(reason: string | null): void {

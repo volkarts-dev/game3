@@ -11,7 +11,8 @@ One player can practise alone.
 | Numpad | 8 | 5 | 4 / 6 |
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
-Press accelerate to join and brake to leave. Enter, Space or Start begins the race, Esc pauses, M mutes.
+Press accelerate to join and brake to leave. Enter, Space or Start leads to the track picker with its eight
+tracks, and then to the race. Esc pauses, M mutes.
 Many keyboards cannot report more than a few keys at once, so use gamepads for some of the players in a
 three or four player race.
 
@@ -24,7 +25,8 @@ npm test        # track, lap and wrong-way rules
 npm run build   # output in dist/
 ```
 
-Tracks are data in `src/levels.ts`. All art and sound is generated in code.
+Tracks are data in `src/levels.ts`: add a list of centreline points and the picker, garden, crossings,
+lap gates and tests pick it up. All art and sound is generated in code.
 
 ## Publishing
 

@@ -85,7 +85,7 @@ export function stepCart(cart: Cart, input: Controls, track: Track, dt: number):
   cart.forward = forward;
   cart.slip = Math.abs(side);
 
-  for (const o of track.level.obstacles) hitCircle(cart, o.x, o.y, o.r);
+  for (const o of track.obstacles) hitCircle(cart, o.x, o.y, o.r);
   hitFence(cart);
   cart.sample = locate(track, cart.x, cart.y, cart.sample);
 }

@@ -194,6 +194,12 @@ export class Renderer {
     this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
   }
 
+  setGround(ground: HTMLCanvasElement): void {
+    this.gl.deleteTexture(this.ground);
+    this.gl.activeTexture(this.gl.TEXTURE0);
+    this.ground = this.texture(ground, this.gl.NEAREST);
+  }
+
   clearSkids(): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.skids.buffer);

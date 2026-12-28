@@ -1,5 +1,6 @@
 import { GLYPH_H, GLYPH_W, GLYPHS } from './font';
 import type { Obstacle } from './levels';
+import { random } from './random';
 import { BOUNDS, WORLD_H, WORLD_W, type Track } from './track';
 
 /** All art is drawn in code, so there are no image files to load. */
@@ -118,17 +119,6 @@ export function buildAtlas(): Atlas {
   return { image, sprites };
 }
 
-/** Small repeatable random generator, so the garden looks the same on every load. */
-function random(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bayer = (x: number, y: number) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 
@@ -158,20 +148,20 @@ function smoothNoise(rand: () => number, cell: number): (x: number, y: number) =
 
 export function paintTrack(track: Track): HTMLCanvasElement {
   const [image, g] = canvas(WORLD_W, WORLD_H);
-  const rand = random(8);
+  const rand = random(track.level.seed);
   const patches = smoothNoise(rand, 34);
   const wobble = smoothNoise(rand, 7);
   const hw = track.level.halfWidth;
   const n = track.samples.length;
   const pixels = g.createImageData(WORLD_W, WORLD_H);
 
-  const inJunction = (x: number, y: number) => track.level.crossings.some(([cx, cy]) => {
+  const inJunction = (x: number, y: number) => track.crossings.some(({ x: cx, y: cy }) => {
     let first = -1;
     if (Math.hypot(x - cx, y - cy) > hw * 1.6) return false;
     for (let i = 0; i < n; i++) {
       const p = track.samples[i];
       if (Math.hypot(p.x - x, p.y - y) > hw - 3) continue;
-      if (first >= 0 && Math.min(i - first, n - i + first) > n / 4) return true;
+      if (first >= 0 && Math.min(i - first, n - i + first) > n / 8) return true;
       if (first < 0) first = i;
     }
     return false;
@@ -211,7 +201,7 @@ export function paintTrack(track: Track): HTMLCanvasElement {
   directionArrows(g, track);
   garden(g, track, rand);
   fence(g);
-  for (const o of track.level.obstacles) obstacle(g, o);
+  for (const o of track.obstacles) obstacle(g, o);
   return image;
 }
 
@@ -235,7 +225,7 @@ function directionArrows(g: Ctx, track: Track): void {
   const every = Math.round(108 / track.step);
   for (let i = Math.round(every / 2); i < n - 40 / track.step; i += every) {
     const p = track.samples[i];
-    if (track.level.crossings.some(([cx, cy]) => Math.hypot(p.x - cx, p.y - cy) < 34)) continue;
+    if (track.crossings.some(({ x: cx, y: cy }) => Math.hypot(p.x - cx, p.y - cy) < 34)) continue;
     for (let y = Math.floor(p.y - 12); y < p.y + 12; y++) {
       for (let x = Math.floor(p.x - 12); x < p.x + 12; x++) {
         const along = (x + 0.5 - p.x) * p.tx + (y + 0.5 - p.y) * p.ty;

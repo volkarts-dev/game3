@@ -1,11 +1,13 @@
-import type { Level } from './levels';
+import type { Level, Obstacle } from './levels';
+import { random } from './random';
 
 export const WORLD_W = 640;
 export const WORLD_H = 360;
 /** Playfield bounds. The strip above is the HUD. */
 export const BOUNDS = { x0: 6, y0: 34, x1: 634, y1: 354 };
 
-export const GATES = 12;
+/** Close enough together that cutting across the grass between two lanes skips some. */
+const GATE_SPACING = 75;
 const FIELD_REACH = 60;
 
 export interface Sample {
@@ -17,12 +19,22 @@ export interface Sample {
   curvature: number;
 }
 
-export interface Track {
-  level: Level;
+export interface Crossing { x: number; y: number; first: number; second: number }
+
+/** The cheap part of a track: enough for a map in the menu. */
+export interface Centreline {
   /** Centreline points spaced `step` pixels apart. Sample 0 is the start line. */
   samples: Sample[];
   step: number;
   length: number;
+}
+
+export interface Track extends Centreline {
+  level: Level;
+  /** Where the track crosses itself at grade. */
+  crossings: Crossing[];
+  obstacles: Obstacle[];
+  gates: number;
   gateLength: number;
   /** Distance to the centreline per pixel, capped at FIELD_REACH. */
   distance: Float32Array;
@@ -51,7 +63,7 @@ function densePoints(level: Level): [number, number][] {
   return out;
 }
 
-export function buildTrack(level: Level): Track {
+export function buildCentreline(level: Level): Centreline {
   const dense = densePoints(level);
   const cumulative = [0];
   for (let i = 0; i < dense.length; i++) {
@@ -85,8 +97,67 @@ export function buildTrack(level: Level): Track {
     const b = samples[(i + 6) % count];
     samples[i].curvature = (a.tx * b.ty - a.ty * b.tx) / (12 * step);
   }
+  return { samples, step, length };
+}
 
-  const distance = new Float32Array(WORLD_W * WORLD_H).fill(FIELD_REACH);
+function findCrossings({ samples, length, step }: Centreline): Crossing[] {
+  const n = samples.length;
+  const apart = Math.round(length / 8 / step);
+  const found: Crossing[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = i + apart; j < Math.min(n, i + n - apart); j++) {
+      const a = samples[i];
+      const b = samples[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) > step) continue;
+      if (found.some((c) => Math.hypot(c.x - a.x, c.y - a.y) < 20)) continue;
+      found.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, first: i, second: j });
+    }
+  }
+  return found;
+}
+
+/** Tyre stacks on the crossing corners stop players from turning straight into the other branch. */
+function cornerTyres(crossings: Crossing[], samples: Sample[], halfWidth: number, distance: Float32Array): Obstacle[] {
+  return crossings.flatMap((c) => {
+    const a = samples[c.first];
+    const b = samples[c.second];
+    return [1, -1].flatMap((sign) => {
+      const dx = a.tx + sign * b.tx;
+      const dy = a.ty + sign * b.ty;
+      const l = Math.hypot(dx, dy);
+      const sine = Math.abs((dx * a.ty - dy * a.tx) / l);
+      return [1, -1].map((side): Obstacle => {
+        // Lanes that bend towards the corner need the stack a little further out.
+        for (let reach = (halfWidth + 10) / sine; ; reach++) {
+          const x = Math.round(c.x + (side * dx * reach) / l);
+          const y = Math.round(c.y + (side * dy * reach) / l);
+          if (reach > 200 || distance[y * WORLD_W + x] > halfWidth + 9) return { kind: 'tyres', r: 7, x, y };
+        }
+      });
+    });
+  });
+}
+
+/** Scatter garden objects over the open lawn: a sprinkler first, then stones and a can. */
+function scatter(level: Level, distance: Float32Array): Obstacle[] {
+  const rand = random(level.seed);
+  const placed: Obstacle[] = [];
+  for (let i = 0; i < 400 && placed.length < 8; i++) {
+    const kind = placed.length === 0 ? 'sprinkler' : placed.length === 2 ? 'can' : 'stone';
+    const r = kind === 'stone' ? 6 + Math.floor(rand() * 3) : kind === 'can' ? 8 : 7;
+    const x = Math.round(BOUNDS.x0 + 14 + rand() * (BOUNDS.x1 - BOUNDS.x0 - 28));
+    const y = Math.round(BOUNDS.y0 + 14 + rand() * (BOUNDS.y1 - BOUNDS.y0 - 28));
+    if (distance[y * WORLD_W + x] < level.halfWidth + 10 + r) continue;
+    if (placed.some((o) => Math.hypot(o.x - x, o.y - y) < 55)) continue;
+    placed.push({ kind, x, y, r });
+  }
+  return placed;
+}
+
+export function buildTrack(level: Level): Track {
+  const line = buildCentreline(level);
+  const { samples, length } = line;
+  const distance = new Float32Array(WORLD_W * WORLD_H).fill(FIELD_REACH ** 2);
   const nearest = new Int16Array(WORLD_W * WORLD_H).fill(-1);
   samples.forEach((p, i) => {
     const x0 = Math.max(0, Math.floor(p.x - FIELD_REACH));
@@ -95,7 +166,7 @@ export function buildTrack(level: Level): Track {
     const y1 = Math.min(WORLD_H - 1, Math.ceil(p.y + FIELD_REACH));
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
-        const d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y);
+        const d = (x + 0.5 - p.x) ** 2 + (y + 0.5 - p.y) ** 2;
         const k = y * WORLD_W + x;
         if (d < distance[k]) {
           distance[k] = d;
@@ -105,7 +176,15 @@ export function buildTrack(level: Level): Track {
     }
   });
 
-  return { level, samples, step, length, gateLength: length / GATES, distance, nearest };
+  for (let k = 0; k < distance.length; k++) distance[k] = Math.sqrt(distance[k]);
+
+  const crossings = findCrossings(line);
+  const gates = Math.round(length / GATE_SPACING);
+  const obstacles = [
+    ...cornerTyres(crossings, samples, level.halfWidth, distance),
+    ...(level.obstacles ?? scatter(level, distance)),
+  ];
+  return { ...line, level, crossings, obstacles, gates, gateLength: length / gates, distance, nearest };
 }
 
 export function distanceAt(track: Track, x: number, y: number): number {
