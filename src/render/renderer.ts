@@ -45,6 +45,21 @@ export class Renderer {
     return known.get(name)!;
   }
 
+  /** Size and place of the frame inside a window of w x h. */
+  private fit(w: number, h: number) {
+    const scale = Math.min(w / WORLD_W, h / WORLD_H);
+    const vw = Math.round(WORLD_W * scale);
+    const vh = Math.round(WORLD_H * scale);
+    return { scale, vw, vh, x: Math.floor((w - vw) / 2), y: Math.floor((h - vh) / 2) };
+  }
+
+  /** World position under a point of the window. */
+  toWorld(p: { x: number; y: number }) {
+    const box = this.canvas.getBoundingClientRect();
+    const { scale, x, y } = this.fit(box.width, box.height);
+    return { x: (p.x - box.left - x) / scale, y: (p.y - box.top - y) / scale };
+  }
+
   private bind(unit: number, texture: WebGLTexture): void {
     this.gl.activeTexture(this.gl.TEXTURE0 + unit);
     this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
@@ -98,15 +113,13 @@ export class Renderer {
       canvas.width = w;
       canvas.height = h;
     }
-    const scale = Math.min(w / WORLD_W, h / WORLD_H);
-    const vw = Math.round(WORLD_W * scale);
-    const vh = Math.round(WORLD_H * scale);
+    const { scale, vw, vh, x, y } = this.fit(w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.08, 0.094, 0.06, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.viewport(Math.floor((w - vw) / 2), Math.floor((h - vh) / 2), vw, vh);
+    gl.viewport(x, y, vw, vh);
     const p = this.screen;
     gl.useProgram(p);
     gl.uniform1i(this.uniform(p, 'frame'), 0);

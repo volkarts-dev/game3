@@ -11,6 +11,9 @@ One player can practise alone.
 | Numpad | 8 | 5 | 4 / 6 |
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
+On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
+Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
+
 Press accelerate to join and brake to leave. Enter, Space or Start leads to the track picker with its eight
 tracks, and then to the race. Esc pauses, M mutes.
 Many keyboards cannot report more than a few keys at once, so use gamepads for some of the players in a

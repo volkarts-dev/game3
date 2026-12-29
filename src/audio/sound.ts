@@ -17,7 +17,8 @@ export class Sound {
       void this.ctx?.resume();
     };
     window.addEventListener('keydown', unlock);
-    window.addEventListener('pointerdown', unlock);
+    // Touch screens only allow sound once the finger is lifted.
+    window.addEventListener('pointerup', unlock);
   }
 
   private init(): void {

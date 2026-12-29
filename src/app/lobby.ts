@@ -1,4 +1,5 @@
 import type { Input, MenuInput } from '../input/input';
+import { TOUCH } from '../input/touch';
 
 const LAP_CHOICES = [1, 3, 5, 10, 20];
 const MAX_PLAYERS = 4;
@@ -13,6 +14,18 @@ export class Lobby {
     return LAP_CHOICES[this.lapChoice];
   }
 
+  nextLapChoice(): void {
+    this.lapChoice = (this.lapChoice + 1) % LAP_CHOICES.length;
+  }
+
+  joinByTouch(): void {
+    if (!this.players.includes(TOUCH) && this.players.length < MAX_PLAYERS) this.players.push(TOUCH);
+  }
+
+  get hasTouch(): boolean {
+    return this.players.includes(TOUCH);
+  }
+
   update(m: MenuInput, input: Input, onJoin: (count: number) => void): void {
     this.players = this.players.filter((p) => !m.brake.includes(p));
     for (const device of m.accelerate) {
@@ -20,6 +33,8 @@ export class Lobby {
       this.players.push(device);
       onJoin(this.players.length);
     }
+    // Someone who goes on with the keyboard after a touch session starts afresh.
+    if (!input.touch.preferred) this.players = this.players.filter((p) => p !== TOUCH);
     // A pad that was unplugged gives its slot back.
     this.players = this.players.filter((p) => input.connected(p));
     const [first] = this.players;
