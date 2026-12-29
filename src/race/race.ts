@@ -1,0 +1,60 @@
+import type { Track } from '../track/types';
+import { placeOnGrid, stepCart } from './cart';
+import { collideCarts } from './collisions';
+import { IDLE, type Controls } from './controls';
+import { guide } from './guidance';
+import { passGates } from './laps';
+import { rank, timeLeft } from './standings';
+import type { Race, Racer } from './types';
+
+export const STEP = 1 / 120;
+export const COUNTDOWN = 3;
+
+export function createRace(track: Track, players: number[], laps: number): Race {
+  const racers = players.map((player, slot): Racer => ({
+    player, cart: placeOnGrid(track, slot), gates: 0, guidance: 'ok', wrongFor: 0, missedFor: 0,
+    ghost: 0, lapStart: 0, lastLap: null, bestLap: null, finishTime: null, place: slot + 1,
+  }));
+  return { track, laps, racers, time: -COUNTDOWN, over: false, events: [] };
+}
+
+export function stepRace(race: Race, controls: Controls[]): void {
+  const before = race.time;
+  race.time += STEP;
+  if (race.time < 0) {
+    const left = Math.ceil(-race.time);
+    if (Math.ceil(-before) !== left || before === -COUNTDOWN) race.events.push({ type: 'light', left });
+    return;
+  }
+  if (before < 0) race.events.push({ type: 'go' });
+
+  race.racers.forEach((r, i) => {
+    r.cart.hit = 0;
+    const input = r.finishTime !== null ? { ...IDLE, brake: r.cart.forward > 8 ? 0.35 : 0 } : controls[i] ?? IDLE;
+    stepCart(r.cart, input, race.track, STEP);
+    r.ghost = Math.max(0, r.ghost - STEP);
+  });
+  for (let i = 0; i < race.racers.length; i++) {
+    for (let j = i + 1; j < race.racers.length; j++) {
+      const a = race.racers[i];
+      const b = race.racers[j];
+      if (a.ghost === 0 && b.ghost === 0) collideCarts(a.cart, b.cart);
+    }
+  }
+  for (const r of race.racers) {
+    if (r.finishTime !== null) continue;
+    passGates(race, r);
+    guide(race, r, STEP);
+  }
+  rank(race);
+  checkOver(race);
+}
+
+function checkOver(race: Race): void {
+  if (race.over) return;
+  const left = timeLeft(race);
+  if (race.racers.every((r) => r.finishTime !== null) || left === 0) {
+    race.over = true;
+    race.events.push({ type: 'over' });
+  }
+}

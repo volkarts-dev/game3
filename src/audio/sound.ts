@@ -1,5 +1,5 @@
-import { TOP_SPEED } from './cart';
-import type { Racer } from './race';
+import { TOP_SPEED } from '../race/cart';
+import type { Racer } from '../race/types';
 
 interface Motor { osc: OscillatorNode; whine: OscillatorNode; gain: GainNode; skid: GainNode }
 

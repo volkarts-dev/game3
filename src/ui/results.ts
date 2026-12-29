@@ -1,0 +1,31 @@
+import { PLAYER_COLORS } from '../art/palette';
+import { WORLD_H, WORLD_W } from '../core/world';
+import { standings } from '../race/standings';
+import type { Race } from '../race/types';
+import type { SpriteBatch } from '../render/sprite-batch';
+import { drawCartStack } from '../scene/cart-view';
+import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
+
+export function drawResults(r: SpriteBatch, race: Race, time: number): void {
+  const list = standings(race);
+  const h = 78 + list.length * 24;
+  const y = Math.round((WORLD_H - h) / 2) + 10;
+  r.rect(130, y - 2, 380, h + 4, GOLD);
+  r.rect(132, y, 376, h, INK);
+  const winner = list[0];
+  r.text(list.length > 1 ? `P${winner.player + 1} ${PLAYER_COLORS[winner.player].name} WINS!` : 'FINISHED!', WORLD_W / 2, y + 12, PLAYER_COLORS[winner.player].light, 3, 'center');
+  const best = Math.min(...list.map((x) => x.bestLap ?? Infinity));
+  list.forEach((racer, i) => {
+    const top = y + 46 + i * 24;
+    r.rect(140, top, 360, 20, PANEL);
+    r.rect(140, top, 4, 20, PLAYER_COLORS[racer.player].main);
+    r.text(PLACES[i], 152, top + 7, i === 0 ? GOLD : PAPER);
+    drawCartStack(r, racer.player, 196, top + 13, 0, 1);
+    r.text(`P${racer.player + 1}`, 216, top + 7, PAPER);
+    r.text(racer.finishTime === null ? 'NOT FINISHED' : formatTime(racer.finishTime), 244, top + 7, PAPER);
+    if (racer.bestLap !== null) {
+      r.text(`BEST LAP ${formatTime(racer.bestLap)}`, 492, top + 7, racer.bestLap === best ? GOLD : DIM, 1, 'right');
+    }
+  });
+  if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC: TRACKS', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
+}

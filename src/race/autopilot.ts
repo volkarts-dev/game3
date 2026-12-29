@@ -1,5 +1,6 @@
-import type { Cart, Controls } from './cart';
-import type { Track } from './track';
+import type { Track } from '../track/types';
+import type { Cart } from './cart';
+import type { Controls } from './controls';
 
 /** Drives a cart along the centreline. Used behind the title screen and in tests. */
 export function autopilot(track: Track, cart: Cart, offset = 0, pace = 1): Controls {

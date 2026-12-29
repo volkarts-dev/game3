@@ -25,8 +25,23 @@ npm test        # track, lap and wrong-way rules
 npm run build   # output in dist/
 ```
 
-Tracks are data in `src/levels.ts`: add a list of centreline points and the picker, garden, crossings,
+Tracks are data in `src/track/levels.ts`: add a list of centreline points and the picker, garden, crossings,
 lap gates and tests pick it up. All art and sound is generated in code.
+
+### Source layout
+
+| Folder | What is in it |
+| --- | --- |
+| `src/app` | The game loop, the lobby state and moving between screens |
+| `src/race` | Cart physics, laps, wrong-way guidance and standings. No drawing |
+| `src/track` | Level data, and the centreline, crossings and obstacles built from it |
+| `src/input` | Keyboard layouts and gamepads |
+| `src/art` | Pixel art made in code: carts, font, lawn and asphalt |
+| `src/render` | WebGL: shaders, sprite batch and the scaled frame |
+| `src/scene` | Carts, particles and guide arrows on the track |
+| `src/ui` | HUD and menu screens |
+| `src/audio` | Synthesised sound |
+| `src/core` | World size, small maths helpers and the seeded random generator |
 
 ## Publishing
 

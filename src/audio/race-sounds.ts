@@ -1,0 +1,13 @@
+import type { RaceEvent } from '../race/types';
+import type { Sound } from './sound';
+
+export function playRaceEvent(sound: Sound, e: RaceEvent): void {
+  switch (e.type) {
+    case 'light': sound.beep(392, 0.18); break;
+    case 'go': sound.beep(784, 0.45); break;
+    case 'lap': sound.beep(e.final ? 988 : 659, 0.15); break;
+    case 'wrong-way': [0, 0.16].forEach((delay) => sound.beep(170, 0.14, delay, 0.22)); break;
+    case 'rescue': sound.beep(330, 0.2); break;
+    case 'finish': sound.fanfare(); break;
+  }
+}

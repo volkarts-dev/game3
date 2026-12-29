@@ -1,22 +1,4 @@
-export interface Obstacle {
-  kind: 'tyres' | 'stone' | 'can' | 'sprinkler';
-  x: number;
-  y: number;
-  r: number;
-}
-
-export interface Level {
-  name: string;
-  /** Half the width of the asphalt, in pixels. */
-  halfWidth: number;
-  /** Closed centreline, in driving order. The start line is at `start`. */
-  points: [number, number][];
-  /** Index into `points` where the start line sits. Needs a straight behind it. */
-  start: number;
-  /** Hand-placed obstacles. Left out, the garden is filled from `seed`. Crossing corners always get tyres. */
-  obstacles?: Obstacle[];
-  seed: number;
-}
+import type { Level, Obstacle } from './types';
 
 const CX = 320;
 const CY = 193;
