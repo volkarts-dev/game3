@@ -13,7 +13,7 @@ There are five difficulties, from beginner to expert, where Zoe makes no mistake
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
 The track picker shows statistics for the selected track: length, lap record, best player lap, races, wins and the
-ten best laps. Each computer driver is in that list only once.
+ten best laps. Each computer driver is in that list only once, marked AI.
 They are stored in the browser, so every device has its own.
 
 Players who enter the top ten put in a three-letter name on the end screen, all at the same time. Up and down change
