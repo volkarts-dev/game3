@@ -1,7 +1,9 @@
 import type { RaceEvent } from '../race/types';
 import type { Sound } from './sound';
 
+/** Lap and warning sounds are for the players; computer drivers race without them. */
 export function playRaceEvent(sound: Sound, e: RaceEvent): void {
+  if ('racer' in e && e.racer.skill) return;
   switch (e.type) {
     case 'light': sound.beep(392, 0.18); break;
     case 'go': sound.beep(784, 0.45); break;

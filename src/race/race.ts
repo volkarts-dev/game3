@@ -5,18 +5,21 @@ import { IDLE, type Controls } from './controls';
 import { guide } from './guidance';
 import { passGates } from './laps';
 import { rank, timeLeft } from './standings';
-import type { Race, Racer } from './types';
+import type { Race, Racer, Skill } from './types';
 
 export const STEP = 1 / 120;
 export const COUNTDOWN = 3;
 
-export function createRace(track: Track, players: number[], laps: number): Race {
+/** Set up a race. `skills` has an entry for every racer that the computer drives. */
+export function createRace(track: Track, players: number[], laps: number, skills: (Skill | null)[] = []): Race {
   const racers = players.map((player, slot): Racer => ({
-    player, cart: placeOnGrid(track, slot), gates: 0, guidance: 'ok', wrongFor: 0, missedFor: 0,
+    player, skill: skills[slot] ?? null, cart: placeOnGrid(track, slot), gates: 0, guidance: 'ok', wrongFor: 0, missedFor: 0,
     ghost: 0, lapStart: 0, lastLap: null, bestLap: null, finishTime: null, place: slot + 1,
   }));
   return { track, laps, racers, time: -COUNTDOWN, over: false, events: [] };
 }
+
+const solid = (r: Racer) => r.ghost === 0 && r.finishTime === null;
 
 export function stepRace(race: Race, controls: Controls[]): void {
   const before = race.time;
@@ -38,7 +41,8 @@ export function stepRace(race: Race, controls: Controls[]): void {
     for (let j = i + 1; j < race.racers.length; j++) {
       const a = race.racers[i];
       const b = race.racers[j];
-      if (a.ghost === 0 && b.ghost === 0) collideCarts(a.cart, b.cart);
+      // A cart that is home must not block the ones still racing.
+      if (solid(a) && solid(b)) collideCarts(a.cart, b.cart);
     }
   }
   for (const r of race.racers) {

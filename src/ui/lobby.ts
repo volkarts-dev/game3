@@ -3,6 +3,7 @@ import { WORLD_H, WORLD_W } from '../core/world';
 import { deviceLabel } from '../input/input';
 import { KEY_LAYOUTS } from '../input/keyboard';
 import type { SpriteBatch } from '../render/sprite-batch';
+import { fillGrid } from '../race/ai-driver';
 import { drawCartStack } from '../scene/cart-view';
 import { blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
@@ -27,9 +28,9 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   gamepad(r, pads);
 
   r.text(`P1 STEERS LAPS  ← ${laps} →`, WORLD_W / 2, 280, players.length ? PAPER : DIM, 1, 'center');
-  if (players.length === 0) r.text('2-4 PLAYERS ON ONE SCREEN', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
+  if (players.length === 0) r.text('1-4 PLAYERS ON ONE SCREEN', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
   else if (blink(time, 1)) {
-    r.text(players.length === 1 ? 'ENTER / START: PRACTICE' : 'ENTER / START: TRACKS', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
+    r.text('ENTER / START: TRACKS', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
   }
   r.text(`BRAKE: LEAVE   ESC: PAUSE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
 }
@@ -37,6 +38,7 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
 function playerCards(r: SpriteBatch, players: string[], time: number): void {
   const w = 140;
   const left = (WORLD_W - w * 4 - 30) / 2;
+  const cpus = fillGrid(4 - players.length);
   for (let i = 0; i < 4; i++) {
     const x = left + i * (w + 10);
     const device = players[i];
@@ -44,6 +46,7 @@ function playerCards(r: SpriteBatch, players: string[], time: number): void {
     r.rect(x - 1, 99, w + 2, 106, device ? color.main : INK);
     r.rect(x, 100, w, 104, PANEL);
     r.text(`P${i + 1}`, x + 6, 106, device ? color.light : DIM);
+    if (!device) r.text(`OR CPU: ${cpus[i - players.length].name}`, x + w / 2, 190, DIM, 1, 'center');
     if (device) {
       drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
       r.text(deviceLabel(device), x + w / 2, 190, PAPER, 1, 'center');

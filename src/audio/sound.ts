@@ -79,7 +79,7 @@ export class Sound {
       const pitch = 90 + speed * 330 + (r?.player ?? 0) * 7;
       m.osc.frequency.setTargetAtTime(pitch, t, 0.03);
       m.whine.frequency.setTargetAtTime(pitch * 3.02, t, 0.03);
-      m.gain.gain.setTargetAtTime(r ? 0.015 + speed * 0.05 : 0, t, 0.05);
+      m.gain.gain.setTargetAtTime(r ? (0.015 + speed * 0.05) * (r.skill ? 0.4 : 1) : 0, t, 0.05);
       m.skid.gain.setTargetAtTime(r && !r.cart.grass && r.cart.slip > 40 ? Math.min(0.12, r.cart.slip / 900) : 0, t, 0.04);
     });
   }
