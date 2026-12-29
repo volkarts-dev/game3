@@ -4,6 +4,7 @@ import type { SpriteBatch } from '../render/sprite-batch';
 import type { TrackStats } from '../stats/track-stats';
 import { buildCentreline } from '../track/centreline';
 import { LEVELS } from '../track/levels';
+import { drawDifficultyBar, drawDifficultyButton } from './difficulty-bar';
 import { drawStatsPanel } from './stats-panel';
 import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
@@ -33,13 +34,23 @@ function card(i: number) {
 /** Index of the track card at a point, or -1. */
 export const trackAt = (p: Spot) => LEVELS.findIndex((_, i) => inside(card(i), p));
 
-export function drawTrackPicker(r: SpriteBatch, selected: number, laps: number, stats: TrackStats, touch: boolean, time: number): void {
+export interface PickerState {
+  track: number;
+  /** The difficulty is highlighted instead of the track. */
+  onDifficulty: boolean;
+  difficulty: number;
+  laps: number;
+  stats: TrackStats;
+  touch: boolean;
+}
+
+export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number): void {
+  const { track: selected, onDifficulty, difficulty, laps, stats, touch } = state;
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
-  r.text('PICK A TRACK', WORLD_W / 2, 22, GOLD, 4, 'center', [120, 40, 40]);
   MAPS.forEach((dots, i) => {
     const { x, y, w, h } = card(i);
     const on = i === selected;
-    r.rect(x - 2, y - 2, w + 4, h + 4, on ? (blink(time, 0.9) ? GOLD : PAPER) : INK);
+    r.rect(x - 2, y - 2, w + 4, h + 4, on ? (onDifficulty ? DIM : blink(time, 0.9) ? GOLD : PAPER) : INK);
     r.rect(x, y, w, h, on ? [52, 96, 52] : PANEL);
     const ox = x + 6;
     const oy = y + 10;
@@ -54,11 +65,15 @@ export function drawTrackPicker(r: SpriteBatch, selected: number, laps: number, 
   drawStatsPanel(r, 25, 298, LINES[selected].length, stats);
   const lapText = `${laps} LAP${laps > 1 ? 'S' : ''}`;
   if (touch) {
+    r.text('PICK A TRACK', 252, 26, GOLD, 3, 'center', [120, 40, 40]);
     drawButton(r, PICKER_BACK);
+    drawDifficultyButton(r, difficulty, onDifficulty);
     drawButton(r, PICKER_LAPS, lapText);
     r.text('TAP TO SELECT, TAP AGAIN TO RACE', WORLD_W / 2, 338, GOLD, 2, 'center', INK);
     return;
   }
-  r.text(lapText, 615, 32, PAPER, 2, 'right');
+  r.text('PICK A TRACK', WORLD_W / 2, 10, GOLD, 4, 'center', [120, 40, 40]);
+  drawDifficultyBar(r, difficulty, onDifficulty, time);
+  r.text(lapText, 615, 49, PAPER, 2, 'right');
   r.text('STEER: CHOOSE   ENTER / START / PAD A: RACE!   ESC / PAD B: BACK', WORLD_W / 2, 341, GOLD, 1, 'center', INK);
 }

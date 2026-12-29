@@ -9,6 +9,7 @@ interface Entry { editor: NameEditor; repeat: HoldRepeat }
 /**
  * Name entry in the lobby. Everyone edits at the same time, each with their own device: up and down turn
  * the letter, left and right move between the boxes. On a gamepad A also moves on and B goes back.
+ * On the keyboard, which there is only one of, the first player who opened the boxes can also type.
  */
 export class NameEntry {
   private entries = new Map<string, Entry>();
@@ -19,6 +20,11 @@ export class NameEntry {
     return this.entries.get(device)?.editor;
   }
 
+  /** The player who gets the typed letters. */
+  get typist(): string | undefined {
+    return [...this.entries.keys()].find((device) => !isPad(device));
+  }
+
   open(device: string): void {
     this.entries.set(device, { editor: new NameEditor(this.names.get(device)), repeat: new HoldRepeat() });
   }
@@ -26,12 +32,23 @@ export class NameEntry {
   /** Handle the devices that are editing. Returns the input that is left for the rest of the lobby. */
   update(m: MenuInput, input: Pick<Input, 'direction'>, dt: number): MenuInput {
     const busy = new Set(this.entries.keys());
+    for (const key of m.typed) this.type(key);
     for (const [device, entry] of [...this.entries]) this.edit(device, entry, m, input.direction(device), dt);
     const free = (list: string[]) => list.filter((d) => !busy.has(d));
     return {
       ...m, accelerate: free(m.accelerate), brake: free(m.brake),
       up: free(m.up), down: free(m.down), left: free(m.left), right: free(m.right),
     };
+  }
+
+  private type(key: string): void {
+    const { typist } = this;
+    const editor = typist && this.editor(typist);
+    if (!editor) return;
+    this.onStep();
+    if (key === 'Enter') this.finish(typist);
+    else if (key === 'Backspace') editor.erase();
+    else editor.type(key);
   }
 
   private edit(device: string, { editor, repeat }: Entry, m: MenuInput, held: number, dt: number): void {

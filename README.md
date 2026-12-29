@@ -2,6 +2,7 @@
 
 A top-down pixel art RC cart racer for 1 to 4 players on one screen, drawn with WebGL 2.
 Every race has four carts: computer drivers with different skills (Zoe the pro, Max from the club, Bob the rookie) take the free places.
+There are five difficulties, from beginner to expert, where Zoe makes no mistakes. The gaps between the three stay the same.
 
 | Player input | Accelerate | Brake / reverse | Steer |
 | --- | --- | --- | --- |
@@ -19,9 +20,10 @@ Lift it to roll out. The cart backs up by itself when you drag behind it or when
 
 Press accelerate to join and brake to leave. Pressing accelerate again opens three letter boxes for an optional
 name: up and down change the letter, left and right move between the boxes, OK keeps it. On a gamepad use the
-d-pad or stick, A for the next box and B to go back. Names are remembered per keyboard layout or gamepad.
+d-pad or stick, A for the next box and B to go back. On the keyboard just type the name and press Enter. Names are remembered per keyboard layout or gamepad.
 Enter, Space or Start leads to the track picker with its eight
-tracks, and then to the race. Esc or Select pauses, M mutes.
+tracks, and then to the race. The difficulty is above the tracks: go up to it and steer to change it.
+Esc or Select pauses, M mutes.
 Many keyboards cannot report more than a few keys at once, so use gamepads for some of the players in a
 three or four player race.
 

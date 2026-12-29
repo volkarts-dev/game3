@@ -19,6 +19,17 @@ export const KEY_LAYOUTS: KeyLayout[] = [
   { id: 'numpad', label: 'NUMPAD', up: 'Numpad8', down: 'Numpad5', left: 'Numpad4', right: 'Numpad6', caps: ['8', '4', '5', '6'] },
 ];
 
+/** True for a device whose controls are letters, so it cannot steer and type at the same time. */
+export const hasLetterKeys = (device: string) => KEY_LAYOUTS.some((k) => k.id === device && k.up.startsWith('Key'));
+
+/** What a key means in a name: A to Z, a blank, 'Backspace' or 'Enter'. Null for all others. */
+export function readTyped(e: Pick<KeyboardEvent, 'key' | 'code'>): string | null {
+  if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Enter') return e.key;
+  if (/^[a-z]$/i.test(e.key)) return e.key.toUpperCase();
+  // On keyboards without Latin letters, go by the position of the key.
+  return /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : null;
+}
+
 /** Controls for one layout, from the set of keys held down. */
 export function readKeys(layout: KeyLayout, held: Set<string>): Controls {
   const on = (code: string) => (held.has(code) ? 1 : 0);

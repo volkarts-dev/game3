@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PRO } from '../src/race/ai-driver';
+import { driversAt, NORMAL } from '../src/race/difficulty';
 import { createRace } from '../src/race/race';
 import { addRace, NO_STATS } from '../src/stats/track-stats';
 import { buildTrack } from '../src/track/build';
 import { FIGURE_EIGHT } from '../src/track/levels';
 
+const [PRO] = driversAt(NORMAL);
 const track = buildTrack(FIGURE_EIGHT);
 
 /** A finished race of P1 against ZOE with the given best laps. */

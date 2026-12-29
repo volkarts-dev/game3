@@ -5,22 +5,6 @@ import { IDLE, type Controls } from './controls';
 import { HeadingDriver } from './steer-towards';
 import type { Race, Racer, Skill } from './types';
 
-// Tuned so that after five laps on any track the last of them is at most ten seconds behind the first.
-export const PRO: Skill = {
-  driver: 'ZOE', level: 'PRO', topSpeed: 0.93, cornering: 370, racingLine: 0.6, wander: 0, reaction: 0.12, slipEvery: 22,
-};
-export const CLUB: Skill = {
-  driver: 'MAX', level: 'CLUB', topSpeed: 0.905, cornering: 338, racingLine: 0.45, wander: 4, reaction: 0.3, slipEvery: 14,
-};
-export const ROOKIE: Skill = {
-  driver: 'BOB', level: 'ROOKIE', topSpeed: 0.875, cornering: 312, racingLine: 0.25, wander: 6, reaction: 0.45, slipEvery: 10,
-};
-
-/** The computer drivers that fill up a grid with this many free places: always as mixed as possible. */
-export function fillGrid(free: number): Skill[] {
-  return [[], [CLUB], [PRO, ROOKIE], [PRO, CLUB, ROOKIE]][free] ?? [PRO, CLUB, ROOKIE, CLUB];
-}
-
 const SLIP_TIME = 0.6;
 /** How close another cart may be ahead before a driver pulls out to pass it. */
 const PASS_DISTANCE = 48;
@@ -43,7 +27,7 @@ export class AiDriver {
   }
 
   private slipDelay(): number {
-    return this.skill.slipEvery * (0.6 + this.rand() * 0.8);
+    return (60 / this.skill.mistakes) * (0.6 + this.rand() * 0.8);
   }
 
   controls(race: Race, racer: Racer, dt: number): Controls {
@@ -78,7 +62,7 @@ export class AiDriver {
     return out;
   }
 
-  /** Now and then every driver runs wide for a moment; the better, the less often. */
+  /** Now and then a driver runs wide for a moment; the better, the less often. */
   private updateSlip(dt: number): void {
     this.slipping = Math.max(0, this.slipping - dt);
     this.nextSlip -= dt;

@@ -18,8 +18,8 @@ export interface Skill {
   wander: number;
   /** Seconds until it moves off after the start signal. */
   reaction: number;
-  /** Seconds between mistakes, on average. */
-  slipEvery: number;
+  /** Mistakes per minute, on average. */
+  mistakes: number;
 }
 
 export interface Racer {

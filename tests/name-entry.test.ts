@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readPadButtons } from '../src/input/gamepad';
 import type { MenuInput } from '../src/input/input';
+import { readTyped } from '../src/input/keyboard';
 import { NameEntry } from '../src/names/name-entry';
 import { NameStore } from '../src/names/name-store';
 
@@ -13,7 +14,7 @@ function menu(device: string, presses: Press[]): MenuInput {
   const list = (k: Press) => (presses.includes(k) ? [device] : []);
   return {
     accelerate: list('accelerate'), brake: list('brake'), up: list('up'), down: list('down'),
-    left: list('left'), right: list('right'), start: false, back: false, mute: false,
+    left: list('left'), right: list('right'), start: false, back: false, mute: false, typed: [],
   };
 }
 
@@ -101,6 +102,51 @@ describe('entering a name', () => {
     press(PAD, 'up');
     expect(entry.finishAll()).toBe(true);
     expect(names.get(PAD)).toBe('A');
+  });
+});
+
+describe('typing a name', () => {
+  const type = (...typed: string[]) => entry.update({ ...menu('', []), typed }, { direction: () => 0 }, FRAME);
+
+  it('fills the boxes and confirms with Enter', () => {
+    entry.open('wasd');
+    type('D', 'A');
+    type('N');
+    type('X');
+    expect(names.get('wasd')).toBe('');
+    type('Enter');
+    expect(names.get('wasd')).toBe('DAN');
+    expect(entry.typist).toBeUndefined();
+  });
+
+  it('replaces an old name and corrects with Backspace', () => {
+    names.set('wasd', 'MAX');
+    entry.open('wasd');
+    type('B', 'O', 'P', 'Backspace', 'Backspace', 'I', 'Enter');
+    expect(names.get('wasd')).toBe('BI');
+    entry.open('wasd');
+    type('Backspace', 'Backspace', 'Enter');
+    expect(names.get('wasd')).toBe('I');
+  });
+
+  it('goes to the first keyboard player and never to a gamepad', () => {
+    entry.open(PAD);
+    expect(entry.typist).toBeUndefined();
+    type('Q');
+    entry.open('ijkl');
+    entry.open('arrows');
+    type('L', 'E', 'O', 'Enter', 'T', 'I', 'M');
+    expect(names.get('ijkl')).toBe('LEO');
+    expect(entry.editor('arrows')?.name).toBe('TIM');
+    expect(entry.editor(PAD)?.name).toBe('');
+  });
+
+  it('reads the letter that is printed on the key', () => {
+    expect(readTyped({ key: 'z', code: 'KeyY' })).toBe('Z');
+    expect(readTyped({ key: 'ф', code: 'KeyA' })).toBe('A');
+    expect(readTyped({ key: ' ', code: 'Space' })).toBe(' ');
+    expect(readTyped({ key: 'ArrowUp', code: 'ArrowUp' })).toBeNull();
+    expect(readTyped({ key: '8', code: 'Numpad8' })).toBeNull();
   });
 });
 

@@ -10,6 +10,7 @@ export const OK = NAME_LENGTH;
 export class NameEditor {
   readonly letters: string[];
   position = 0;
+  private untouched = true;
   private before: string;
 
   constructor(name: string) {
@@ -28,11 +29,27 @@ export class NameEditor {
 
   turn(by: number, box = this.position): void {
     if (box >= NAME_LENGTH) return;
+    this.untouched = false;
     this.letters[box] = LETTERS[mod(LETTERS.indexOf(this.letters[box]) + by, LETTERS.length)];
+  }
+
+  /** Put a typed letter in the box and move on. The first one replaces the old name. */
+  type(letter: string): void {
+    if (this.position === OK) return;
+    if (this.untouched) this.clear();
+    this.letters[this.position++] = letter;
+  }
+
+  /** Go back and empty that box. */
+  erase(): void {
+    this.untouched = false;
+    this.position = Math.max(0, this.position - 1);
+    this.letters[this.position] = ' ';
   }
 
   /** Move on. True when that confirms the name. */
   next(): boolean {
+    this.untouched = false;
     if (this.position === OK) return true;
     this.position++;
     return false;
@@ -46,6 +63,7 @@ export class NameEditor {
   }
 
   clear(): void {
+    this.untouched = false;
     this.letters.fill(' ');
     this.position = 0;
   }

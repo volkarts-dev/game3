@@ -1,14 +1,14 @@
 import { buildAtlas } from '../art/atlas';
 import { playRaceEvent } from '../audio/race-sounds';
 import { Sound } from '../audio/sound';
-import { mod } from '../core/math';
 import { deviceLabel, Input, type MenuInput } from '../input/input';
 import { TOUCH } from '../input/touch';
 import { NameEntry } from '../names/name-entry';
 import { NameStore } from '../names/name-store';
 import { TouchNameEntry } from '../names/touch-name-entry';
-import { AiDriver, fillGrid } from '../race/ai-driver';
+import { AiDriver } from '../race/ai-driver';
 import { IDLE, type Controls } from '../race/controls';
+import { fillGrid } from '../race/difficulty';
 import { createRace, STEP, stepRace } from '../race/race';
 import { HeadingDriver } from '../race/steer-towards';
 import type { Race } from '../race/types';
@@ -20,7 +20,7 @@ import { drawWorld } from '../scene/world';
 import { StatsStore } from '../stats/stats-store';
 import { addRace, type Milestone } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
-import { AGAIN, drawButton, inside, NAME, PAUSE, PICKER_BACK, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
+import { AGAIN, drawButton, inside, NAME, PAUSE, PICKER_BACK, PICKER_DIFFICULTY, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
 import { drawLobby } from '../ui/lobby';
 import { drawPause } from '../ui/pause';
@@ -28,10 +28,11 @@ import { drawResults } from '../ui/results';
 import { drawTouchLobby } from '../ui/touch-lobby';
 import { drawTouchNameScreen } from '../ui/touch-name-screen';
 import { drawTrackPicker, trackAt } from '../ui/track-picker';
+import { DifficultyChoice } from './difficulty-choice';
 import { goFullscreenOnTouch } from './fullscreen';
 import { loadLevel } from './level-store';
 import { Lobby } from './lobby';
-import { readTrackChoice } from './track-choice';
+import { movePlace, readTrackChoice, type PickerPlace } from './track-choice';
 
 const GRID_SIZE = 4;
 /** Longest frame that is simulated. After a hidden tab or a hitch, slow down instead of jumping ahead. */
@@ -46,7 +47,8 @@ export class Game {
   mode: Mode = 'lobby';
   race!: Race;
   readonly lobby = new Lobby();
-  private levelIndex = 0;
+  private place: PickerPlace = { track: 0, onDifficulty: false };
+  private difficulty = new DifficultyChoice();
   private level = loadLevel(0);
   private paused = false;
   private pauseReason: string | null = null;
@@ -109,7 +111,7 @@ export class Game {
 
   /** Carts drive themselves behind the menus. */
   private demo(mode: 'lobby' | 'tracks'): void {
-    const race = createRace(this.level.track, [0, 1, 2, 3], 9999, fillGrid(GRID_SIZE));
+    const race = createRace(this.level.track, [0, 1, 2, 3], 9999, fillGrid(GRID_SIZE, this.difficulty.value));
     race.time = 0;
     this.startRace(mode, race);
   }
@@ -117,13 +119,23 @@ export class Game {
   /** Players take the first places on the grid, computer drivers the rest. */
   private newRace(): void {
     const { players, laps } = this.lobby;
-    const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length)];
-    this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills, players.map((device) => this.names.get(device))));
+    const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length, this.difficulty.value)];
+    const names = players.map((device) => this.names.get(device));
+    this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills, names));
   }
 
-  private pickLevel(index: number): void {
-    this.levelIndex = mod(index, LEVELS.length);
-    this.level = loadLevel(this.levelIndex);
+  private movePicker(dx: number, dy: number): void {
+    if (this.place.onDifficulty && dy === 0) {
+      this.difficulty.change(dx);
+      this.sound.tick();
+    } else this.goTo(movePlace(this.place, dx, dy));
+  }
+
+  private goTo(place: PickerPlace): void {
+    const { track } = this.place;
+    this.place = place;
+    if (place.track === track) return;
+    this.level = loadLevel(place.track);
     this.renderer.setGround(this.level.ground);
     this.demo('tracks');
   }
@@ -141,6 +153,7 @@ export class Game {
     this.clock += dt;
     this.handleMenus(dt);
     for (const tap of this.input.touch.takeTaps()) this.handleTap(this.renderer.toWorld(tap));
+    this.input.setTyping(this.nameEntry.typist !== undefined);
     if (!this.paused) this.simulate(dt);
     this.sound.drive(this.mode === 'race' && !this.paused ? this.race.racers : []);
     this.draw();
@@ -178,7 +191,7 @@ export class Game {
         const choice = readTrackChoice(m, this.lobby.players);
         if (choice?.type === 'back') this.mode = 'lobby';
         if (choice?.type === 'race') this.newRace();
-        if (choice?.type === 'move') this.pickLevel(this.levelIndex + choice.by);
+        if (choice?.type === 'move') this.movePicker(choice.dx, choice.dy);
         break;
       }
       case 'race': {
@@ -211,9 +224,10 @@ export class Game {
       case 'tracks': {
         if (inside(PICKER_BACK, p)) this.mode = 'lobby';
         if (inside(PICKER_LAPS, p)) this.lobby.nextLapChoice();
+        if (inside(PICKER_DIFFICULTY, p)) this.difficulty.next();
         const track = trackAt(p);
-        if (track === this.levelIndex) this.newRace();
-        else if (track >= 0) this.pickLevel(track);
+        if (track === this.place.track) this.newRace();
+        else if (track >= 0) this.goTo({ track, onDifficulty: false });
         break;
       }
       case 'race':
@@ -296,11 +310,15 @@ export class Game {
     else if (this.mode === 'lobby' && this.touchLobby) drawTouchLobby(batch, this.names.get(TOUCH), clock);
     else if (this.mode === 'lobby') {
       const { laps } = lobby;
+      const { names, nameEntry } = this;
       const players = lobby.players.map((device) => (
-        { device, name: this.names.get(device), editor: this.nameEntry.editor(device) }));
+        { device, name: names.get(device), editor: nameEntry.editor(device), typing: nameEntry.typist === device }));
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
-      drawTrackPicker(batch, this.levelIndex, lobby.laps, this.stats.get(LEVELS[this.levelIndex].name), lobby.hasTouch, clock);
+      drawTrackPicker(batch, {
+        ...this.place, difficulty: this.difficulty.value, laps: lobby.laps,
+        stats: this.stats.get(LEVELS[this.place.track].name), touch: lobby.hasTouch,
+      }, clock);
     } else {
       if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
       drawHud(batch, race, lobby.hasTouch, clock);

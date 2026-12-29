@@ -1,7 +1,7 @@
 import { IDLE, type Controls } from '../race/controls';
 import { connectedPads, isPad, padId, readPad, readPadButtons, type PadButtons } from './gamepad';
 import { TOUCH, Touch } from './touch';
-import { KEY_LAYOUTS, readKeys } from './keyboard';
+import { KEY_LAYOUTS, readKeys, readTyped } from './keyboard';
 
 export interface MenuInput {
   /**
@@ -17,6 +17,8 @@ export interface MenuInput {
   start: boolean;
   back: boolean;
   mute: boolean;
+  /** Keys for text, while someone types. See `readTyped`. */
+  typed: string[];
 }
 
 export function deviceLabel(id: string): string {
@@ -27,6 +29,8 @@ export function deviceLabel(id: string): string {
 export class Input {
   private held = new Set<string>();
   private pressed: string[] = [];
+  private typed: string[] = [];
+  private typing = false;
   private pads = new Map<string, PadButtons>();
 
   readonly touch: Touch;
@@ -40,11 +44,23 @@ export class Input {
         e.preventDefault();
         this.touch.preferred = false;
       }
+      const text = this.typing ? readTyped(e) : null;
+      if (text) {
+        e.preventDefault();
+        if (!e.repeat) this.typed.push(text);
+        return;
+      }
       if (!e.repeat) this.pressed.push(e.code);
       this.held.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
     window.addEventListener('blur', () => this.held.clear());
+  }
+
+  /** While someone types, the letters, Space, Backspace and Enter are text and control nothing. */
+  setTyping(on: boolean): void {
+    if (on && !this.typing) this.held.clear();
+    this.typing = on;
   }
 
   connected(device: string): boolean {
@@ -79,6 +95,8 @@ export class Input {
   menu(): MenuInput {
     const keys = new Set(this.pressed);
     this.pressed = [];
+    const { typed } = this;
+    this.typed = [];
     const devices = (key: 'up' | 'down' | 'left' | 'right') => KEY_LAYOUTS.filter((k) => keys.has(k[key])).map((k) => k.id);
     const out: MenuInput = {
       accelerate: devices('up'), brake: devices('down'), up: devices('up'), down: devices('down'),
@@ -86,6 +104,7 @@ export class Input {
       start: keys.has('Enter') || keys.has('NumpadEnter') || keys.has('Space'),
       back: keys.has('Escape'),
       mute: keys.has('KeyM'),
+      typed,
     };
     const seen = new Set<string>();
     for (const pad of connectedPads()) {

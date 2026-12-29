@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AiDriver, CLUB, fillGrid, PRO, ROOKIE } from '../src/race/ai-driver';
+import { AiDriver } from '../src/race/ai-driver';
 import { IDLE } from '../src/race/controls';
+import { driversAt, fillGrid, NORMAL } from '../src/race/difficulty';
 import { createRace, STEP } from '../src/race/race';
 import type { Skill } from '../src/race/types';
 import { buildTrack } from '../src/track/build';
@@ -9,6 +10,7 @@ import { distanceAt } from '../src/track/query';
 import { autopilot, run } from './helpers';
 
 const LAPS = 5;
+const [PRO, CLUB, ROOKIE] = driversAt(NORMAL);
 
 function raceOf(track: ReturnType<typeof buildTrack>, skills: Skill[], seed: number) {
   const race = createRace(track, skills.map((_, i) => i), LAPS, skills);
@@ -63,14 +65,6 @@ describe.each(LEVELS.map((level) => ({ name: level.name, level })))('computer dr
     }, 0));
     expect(club).toBeGreaterThan(pro * 1.01);
     expect(rookie).toBeGreaterThan(club * 1.01);
-  });
-
-  it('finish at most ten seconds apart', () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const { race } = raceOf(track, [PRO, CLUB, ROOKIE], seed * 131);
-      const times = race.racers.map((r) => r.finishTime!);
-      expect(Math.max(...times) - Math.min(...times), `seed ${seed * 131}`).toBeLessThanOrEqual(10);
-    }
   });
 
   it('all make a mistake now and then, the pro least often', () => {

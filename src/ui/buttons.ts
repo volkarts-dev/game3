@@ -19,6 +19,7 @@ export function drawButton(r: SpriteBatch, b: Button, label = b.label): void {
 
 export const NAME: Button = { x: 480, y: 226, w: 130, h: 50, label: 'NAME' };
 export const PICKER_BACK: Button = { x: 25, y: 14, w: 100, h: 44, label: 'BACK' };
+export const PICKER_DIFFICULTY: Button = { x: 379, y: 14, w: 124, h: 44, label: 'DIFFICULTY' };
 export const PICKER_LAPS: Button = { x: 515, y: 14, w: 100, h: 44, label: 'LAPS' };
 export const PAUSE: Button = { x: 580, y: 2, w: 56, h: 38, label: 'II' };
 export const RESUME: Button = { x: 170, y: 210, w: 140, h: 50, label: 'GO ON' };
