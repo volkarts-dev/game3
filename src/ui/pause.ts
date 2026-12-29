@@ -9,5 +9,5 @@ export function drawPause(r: SpriteBatch, reason: string | null, touch: boolean)
   if (touch) {
     drawButton(r, RESUME);
     drawButton(r, QUIT);
-  } else r.text('ENTER / START: GO ON    ESC: MENU', WORLD_W / 2, 206, PAPER, 1, 'center', INK);
+  } else r.text('ENTER / START: GO ON    ESC / SELECT: MENU', WORLD_W / 2, 206, PAPER, 1, 'center', INK);
 }

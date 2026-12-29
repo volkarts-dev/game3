@@ -17,8 +17,11 @@ They are stored in the browser, so every device has its own.
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
 
-Press accelerate to join and brake to leave. Enter, Space or Start leads to the track picker with its eight
-tracks, and then to the race. Esc pauses, M mutes.
+Press accelerate to join and brake to leave. Pressing accelerate again opens three letter boxes for an optional
+name: up and down change the letter, left and right move between the boxes, OK keeps it. On a gamepad use the
+d-pad or stick, A for the next box and B to go back. Names are remembered per keyboard layout or gamepad.
+Enter, Space or Start leads to the track picker with its eight
+tracks, and then to the race. Esc or Select pauses, M mutes.
 Many keyboards cannot report more than a few keys at once, so use gamepads for some of the players in a
 three or four player race.
 
@@ -46,6 +49,7 @@ lap gates and tests pick it up. All art and sound is generated in code.
 | `src/render` | WebGL: shaders, sprite batch and the scaled frame |
 | `src/scene` | Carts, particles and guide arrows on the track |
 | `src/ui` | HUD and menu screens |
+| `src/names` | Three-letter name entry for keys, gamepads and touch |
 | `src/stats` | Lap records, races and wins per track, kept in the browser |
 | `src/audio` | Synthesised sound |
 | `src/core` | World size, small maths helpers and the seeded random generator |

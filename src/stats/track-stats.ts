@@ -11,6 +11,8 @@ export interface TrackStats {
   record: { time: number; name: string } | null;
   /** Fastest lap by a person. */
   playerBest: number | null;
+  /** Who drove it. Missing in statistics saved before players had names. */
+  playerBestName?: string;
 }
 
 export const NO_STATS: TrackStats = { races: 0, playerWins: 0, record: null, playerBest: null };
@@ -26,6 +28,7 @@ export function addRace(stats: TrackStats, race: Race): { stats: TrackStats; mil
   const player = byLap.find((r) => !r.skill);
   if (player && player.bestLap! < (stats.playerBest ?? Infinity)) {
     next.playerBest = player.bestLap;
+    next.playerBestName = racerName(player);
     milestone = 'player-best';
   }
   const fastest = byLap[0];

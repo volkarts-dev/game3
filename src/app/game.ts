@@ -2,8 +2,11 @@ import { buildAtlas } from '../art/atlas';
 import { playRaceEvent } from '../audio/race-sounds';
 import { Sound } from '../audio/sound';
 import { mod } from '../core/math';
-import { deviceLabel, Input } from '../input/input';
+import { deviceLabel, Input, type MenuInput } from '../input/input';
 import { TOUCH } from '../input/touch';
+import { NameEntry } from '../names/name-entry';
+import { NameStore } from '../names/name-store';
+import { TouchNameEntry } from '../names/touch-name-entry';
 import { AiDriver, fillGrid } from '../race/ai-driver';
 import { IDLE, type Controls } from '../race/controls';
 import { createRace, STEP, stepRace } from '../race/race';
@@ -17,12 +20,13 @@ import { drawWorld } from '../scene/world';
 import { StatsStore } from '../stats/stats-store';
 import { addRace, type Milestone } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
-import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
+import { AGAIN, drawButton, inside, NAME, PAUSE, PICKER_BACK, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
 import { drawLobby } from '../ui/lobby';
 import { drawPause } from '../ui/pause';
 import { drawResults } from '../ui/results';
 import { drawTouchLobby } from '../ui/touch-lobby';
+import { drawTouchNameScreen } from '../ui/touch-name-screen';
 import { drawTrackPicker, trackAt } from '../ui/track-picker';
 import { goFullscreenOnTouch } from './fullscreen';
 import { loadLevel } from './level-store';
@@ -60,6 +64,9 @@ export class Game {
   private sound = new Sound();
   private stats = new StatsStore();
   private milestone: Milestone = null;
+  private names = new NameStore();
+  private nameEntry = new NameEntry(this.names, () => this.sound.tick());
+  private touchNameEntry = new TouchNameEntry(this.names, () => this.sound.tick());
 
   constructor(private canvas: HTMLCanvasElement) {
     this.input = new Input(canvas);
@@ -111,7 +118,7 @@ export class Game {
   private newRace(): void {
     const { players, laps } = this.lobby;
     const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length)];
-    this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills));
+    this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills, players.map((device) => this.names.get(device))));
   }
 
   private pickLevel(index: number): void {
@@ -132,7 +139,7 @@ export class Game {
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.clock += dt;
-    this.handleMenus();
+    this.handleMenus(dt);
     for (const tap of this.input.touch.takeTaps()) this.handleTap(this.renderer.toWorld(tap));
     if (!this.paused) this.simulate(dt);
     this.sound.drive(this.mode === 'race' && !this.paused ? this.race.racers : []);
@@ -140,13 +147,32 @@ export class Game {
     requestAnimationFrame(this.frame);
   };
 
-  private handleMenus(): void {
+  /** On a phone with nobody else playing, the lobby is a simple title screen. */
+  private get touchLobby(): boolean {
+    return this.input.touch.preferred && this.lobby.players.every((p) => p === TOUCH);
+  }
+
+  private handleLobby(m: MenuInput, dt: number): void {
+    const { lobby, nameEntry, input } = this;
+    if (m.back) nameEntry.cancelAll();
+    const rest = nameEntry.update(m, input, dt);
+    // Players who joined earlier open their name boxes with the same button.
+    for (const device of rest.accelerate) if (lobby.players.includes(device)) nameEntry.open(device);
+    lobby.update(rest, input, (count) => this.sound.beep(440 + count * 110));
+    nameEntry.keepOnly(lobby.players);
+    if (!this.touchLobby) this.touchNameEntry.close();
+    const { longPress } = input.touch;
+    this.touchNameEntry.hold(longPress && this.renderer.toWorld(longPress), dt);
+    // The first start keeps names that were just entered, so nobody is cut off; the next one goes on.
+    if (m.start && !nameEntry.finishAll() && lobby.players.length > 0) this.mode = 'tracks';
+  }
+
+  private handleMenus(dt: number): void {
     const m = this.input.menu();
     if (m.mute) this.sound.toggleMute();
     switch (this.mode) {
       case 'lobby':
-        this.lobby.update(m, this.input, (count) => this.sound.beep(440 + count * 110));
-        if (m.start && this.lobby.players.length > 0) this.mode = 'tracks';
+        this.handleLobby(m, dt);
         break;
       case 'tracks': {
         const choice = readTrackChoice(m, this.lobby.players);
@@ -174,8 +200,13 @@ export class Game {
   private handleTap(p: Spot): void {
     switch (this.mode) {
       case 'lobby':
-        this.lobby.joinByTouch();
-        this.mode = 'tracks';
+        if (this.touchNameEntry.editor) this.touchNameEntry.tap(p);
+        else if (this.touchLobby && inside(NAME, p)) this.touchNameEntry.open();
+        else {
+          this.nameEntry.finishAll();
+          this.lobby.joinByTouch();
+          this.mode = 'tracks';
+        }
         break;
       case 'tracks': {
         if (inside(PICKER_BACK, p)) this.mode = 'lobby';
@@ -261,9 +292,12 @@ export class Game {
     const { batch } = renderer;
     renderer.drawGround(clock);
     drawWorld(batch, this.particles, race, clock);
-    if (this.mode === 'lobby' && this.input.touch.preferred) drawTouchLobby(batch, clock);
+    if (this.mode === 'lobby' && this.touchNameEntry.editor) drawTouchNameScreen(batch, this.touchNameEntry.editor);
+    else if (this.mode === 'lobby' && this.touchLobby) drawTouchLobby(batch, this.names.get(TOUCH), clock);
     else if (this.mode === 'lobby') {
-      const { players, laps } = lobby;
+      const { laps } = lobby;
+      const players = lobby.players.map((device) => (
+        { device, name: this.names.get(device), editor: this.nameEntry.editor(device) }));
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
       drawTrackPicker(batch, this.levelIndex, lobby.laps, this.stats.get(LEVELS[this.levelIndex].name), lobby.hasTouch, clock);

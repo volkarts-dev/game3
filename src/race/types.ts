@@ -24,6 +24,8 @@ export interface Skill {
 
 export interface Racer {
   player: number;
+  /** The name a person entered, or an empty string. */
+  name: string;
   /** Set for computer drivers, null for people. */
   skill: Skill | null;
   cart: Cart;

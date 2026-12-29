@@ -139,6 +139,11 @@ export class Sound {
     osc.stop(t + length);
   }
 
+  /** A step in a menu. */
+  tick(): void {
+    this.beep(620, 0.04, 0, 0.08);
+  }
+
   bump(strength: number): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

@@ -61,6 +61,13 @@ export class Touch {
     return this.finger;
   }
 
+  /** Where the finger rests, once it is down for too long to be a tap. */
+  get longPress(): Point | null {
+    const f = this.finger;
+    if (!f || performance.now() - f.startTime < TAP_TIME) return null;
+    return Math.hypot(f.now.x - f.start.x, f.now.y - f.start.y) < TAP_MOVE ? f.start : null;
+  }
+
   get heading(): Heading | null {
     if (!this.finger) return null;
     const { anchor, now } = this.finger;

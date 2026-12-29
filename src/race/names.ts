@@ -1,4 +1,4 @@
 import type { Racer } from './types';
 
-/** P1 to P4 for people, the driver's three letters for the computer. */
-export const racerName = (r: Racer) => r.skill?.driver ?? `P${r.player + 1}`;
+/** Three letters for computer drivers and for people who entered a name, otherwise P1 to P4. */
+export const racerName = (r: Racer) => r.skill?.driver ?? (r.name || `P${r.player + 1}`);

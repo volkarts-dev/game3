@@ -2,14 +2,22 @@ import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_H, WORLD_W } from '../core/world';
 import { deviceLabel } from '../input/input';
 import { KEY_LAYOUTS } from '../input/keyboard';
+import { NAME_LENGTH, OK, type NameEditor } from '../names/name-editor';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { fillGrid } from '../race/ai-driver';
 import { drawCartStack } from '../scene/cart-view';
+import { drawLetterBox } from './letter-box';
 import { blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
+export interface LobbyPlayer {
+  device: string;
+  name: string;
+  /** Set while this player enters a name. */
+  editor?: NameEditor;
+}
+
 export interface LobbyState {
-  /** Input device per player slot. */
-  players: string[];
+  players: LobbyPlayer[];
   laps: number;
   pads: number;
   muted: boolean;
@@ -24,7 +32,7 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   r.text('BACKYARD RC', WORLD_W / 2, 26 + Math.round(Math.sin(time * 2) * 2), GOLD, 6, 'center', [120, 40, 40]);
 
   playerCards(r, players, time);
-  keyCaps(r, players);
+  keyCaps(r, players.map((p) => p.device));
   gamepad(r, pads);
 
   r.text(`P1 STEERS LAPS  ← ${laps} →`, WORLD_W / 2, 280, players.length ? PAPER : DIM, 1, 'center');
@@ -32,32 +40,48 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   else if (blink(time, 1)) {
     r.text('ENTER / START: TRACKS', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
   }
-  r.text(`BRAKE: LEAVE   ESC: PAUSE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
+  r.text(`ACCELERATE: JOIN, AGAIN TO SET A NAME   BRAKE: LEAVE   ESC: PAUSE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
 }
 
-function playerCards(r: SpriteBatch, players: string[], time: number): void {
+function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void {
   const w = 140;
   const left = (WORLD_W - w * 4 - 30) / 2;
   const cpus = fillGrid(4 - players.length);
   for (let i = 0; i < 4; i++) {
     const x = left + i * (w + 10);
-    const device = players[i];
+    const player = players[i];
     const color = PLAYER_COLORS[i];
-    r.rect(x - 1, 99, w + 2, 106, device ? color.main : INK);
+    r.rect(x - 1, 99, w + 2, 106, player ? color.main : INK);
     r.rect(x, 100, w, 104, PANEL);
-    r.text(`P${i + 1}`, x + 6, 106, device ? color.light : DIM);
-    if (!device) {
-      const cpu = cpus[i - players.length];
-      r.text(`OR ${cpu.driver}: ${cpu.level}`, x + w / 2, 190, DIM, 1, 'center');
+    r.text(`P${i + 1}`, x + 6, 106, player ? color.light : DIM);
+    if (player) {
+      if (player.editor) nameBoxes(r, player.editor, x, time);
+      else drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
+      if (!player.editor) r.text(player.name || 'NO NAME', x + w - 6, 106, player.name ? PAPER : DIM, 1, 'right');
+      r.text(deviceLabel(player.device), x + w / 2, 190, PAPER, 1, 'center');
+      continue;
     }
-    if (device) {
-      drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
-      r.text(deviceLabel(device), x + w / 2, 190, PAPER, 1, 'center');
-    } else if (i === players.length && blink(time, 1.2)) {
+    const cpu = cpus[i - players.length];
+    r.text(`OR ${cpu.driver}: ${cpu.level}`, x + w / 2, 190, DIM, 1, 'center');
+    if (i === players.length && blink(time, 1.2)) {
       r.text('PRESS', x + w / 2, 138, PAPER, 1, 'center');
       r.text('ACCELERATE', x + w / 2, 150, PAPER, 1, 'center');
       r.text('TO JOIN', x + w / 2, 162, PAPER, 1, 'center');
     }
+  }
+}
+
+/** Three letters and OK, side by side in a player's card. */
+function nameBoxes(r: SpriteBatch, editor: NameEditor, x: number, time: number): void {
+  r.text('NAME', x + 134, 106, GOLD, 1, 'right');
+  for (let i = 0; i <= NAME_LENGTH; i++) {
+    const box = { x: x + 8 + i * 32, y: 134, w: 28, h: 34 };
+    const active = i === editor.position;
+    if (i === OK) drawLetterBox(r, box, 'OK', 2, active);
+    else drawLetterBox(r, box, editor.letters[i], 3, active);
+    if (!active || i === OK || !blink(time, 0.7)) continue;
+    r.text('↑', box.x + box.w / 2, box.y - 12, GOLD, 1, 'center');
+    r.text('↓', box.x + box.w / 2, box.y + box.h + 5, GOLD, 1, 'center');
   }
 }
 

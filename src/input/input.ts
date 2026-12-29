@@ -4,9 +4,14 @@ import { TOUCH, Touch } from './touch';
 import { KEY_LAYOUTS, readKeys } from './keyboard';
 
 export interface MenuInput {
-  /** Devices that pressed accelerate, brake, left or right since the last frame. */
+  /**
+   * Devices that pressed each of these since the last frame. On keys, accelerate and up are the same key,
+   * and so are brake and down. On a gamepad they are separate.
+   */
   accelerate: string[];
   brake: string[];
+  up: string[];
+  down: string[];
   left: string[];
   right: string[];
   start: boolean;
@@ -59,13 +64,25 @@ export class Input {
     return k ? readKeys(k, this.held) : IDLE;
   }
 
+  /** 1 while up is held, -1 while down is held, otherwise 0. */
+  direction(device: string): number {
+    const pad = connectedPads().find((p) => padId(p.index) === device);
+    if (pad) {
+      const { up, down } = readPadButtons(pad);
+      return Number(up) - Number(down);
+    }
+    const c = this.read(device);
+    return c.throttle - c.brake;
+  }
+
   /** Button presses since the last call. Call once per frame. */
   menu(): MenuInput {
     const keys = new Set(this.pressed);
     this.pressed = [];
     const devices = (key: 'up' | 'down' | 'left' | 'right') => KEY_LAYOUTS.filter((k) => keys.has(k[key])).map((k) => k.id);
     const out: MenuInput = {
-      accelerate: devices('up'), brake: devices('down'), left: devices('left'), right: devices('right'),
+      accelerate: devices('up'), brake: devices('down'), up: devices('up'), down: devices('down'),
+      left: devices('left'), right: devices('right'),
       start: keys.has('Enter') || keys.has('NumpadEnter') || keys.has('Space'),
       back: keys.has('Escape'),
       mute: keys.has('KeyM'),
@@ -77,10 +94,11 @@ export class Input {
       const now = readPadButtons(pad);
       const before = this.pads.get(id);
       // Browsers reveal a pad on its first button press, so that press already counts.
-      for (const key of ['accelerate', 'brake', 'left', 'right'] as const) {
+      for (const key of ['accelerate', 'brake', 'up', 'down', 'left', 'right'] as const) {
         if (now[key] && !before?.[key]) out[key].push(id);
       }
       if (now.start && !before?.start) out.start = true;
+      if (now.back && !before?.back) out.back = true;
       this.pads.set(id, now);
     }
     for (const id of this.pads.keys()) if (!seen.has(id)) this.pads.delete(id);

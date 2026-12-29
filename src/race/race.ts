@@ -10,10 +10,15 @@ import type { Race, Racer, Skill } from './types';
 export const STEP = 1 / 120;
 export const COUNTDOWN = 3;
 
-/** Set up a race. `skills` has an entry for every racer that the computer drives. */
-export function createRace(track: Track, players: number[], laps: number, skills: (Skill | null)[] = []): Race {
+/**
+ * Set up a race. `skills` has an entry for every racer that the computer drives, `names` one for every
+ * person who entered a name.
+ */
+export function createRace(
+  track: Track, players: number[], laps: number, skills: (Skill | null)[] = [], names: string[] = [],
+): Race {
   const racers = players.map((player, slot): Racer => ({
-    player, skill: skills[slot] ?? null, cart: placeOnGrid(track, slot), gates: 0, guidance: 'ok', wrongFor: 0, missedFor: 0,
+    player, name: names[slot] ?? '', skill: skills[slot] ?? null, cart: placeOnGrid(track, slot), gates: 0, guidance: 'ok', wrongFor: 0, missedFor: 0,
     ghost: 0, lapStart: 0, lastLap: null, bestLap: null, finishTime: null, place: slot + 1,
   }));
   return { track, laps, racers, time: -COUNTDOWN, over: false, events: [] };

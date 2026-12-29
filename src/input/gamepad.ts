@@ -3,7 +3,16 @@ import type { Controls } from '../race/controls';
 const DEADZONE = 0.18;
 const PRESSED = 0.5;
 
-export interface PadButtons { accelerate: boolean; brake: boolean; left: boolean; right: boolean; start: boolean }
+export interface PadButtons {
+  accelerate: boolean;
+  brake: boolean;
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+  start: boolean;
+  back: boolean;
+}
 
 export const padId = (index: number) => `pad:${index}`;
 export const isPad = (device: string) => device.startsWith('pad:');
@@ -29,8 +38,15 @@ export function readPad(pad: Gamepad): Controls {
 /** The same pad as on/off buttons, for menus. */
 export function readPadButtons(pad: Gamepad): PadButtons {
   const c = readPad(pad);
+  const button = (i: number) => !!pad.buttons[i]?.pressed;
+  const [x = 0, y = 0] = pad.axes;
+  // A stick pushed up is never quite straight: only its main direction counts.
+  const upright = Math.abs(y) > Math.abs(x);
+  const sideways = !upright || button(14) || button(15);
   return {
     accelerate: c.throttle > PRESSED, brake: c.brake > PRESSED,
-    left: c.steer < -PRESSED, right: c.steer > PRESSED, start: !!pad.buttons[9]?.pressed,
+    up: button(12) || (upright && y < -PRESSED), down: button(13) || (upright && y > PRESSED),
+    left: sideways && c.steer < -PRESSED, right: sideways && c.steer > PRESSED,
+    start: button(9), back: button(8),
   };
 }

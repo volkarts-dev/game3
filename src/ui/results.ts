@@ -16,7 +16,7 @@ export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, to
   r.rect(130, y - 2, 380, h + 4, GOLD);
   r.rect(132, y, 376, h, INK);
   const winner = list[0];
-  r.text(list.length > 1 ? `${racerName(winner)}${winner.skill ? '' : ` ${PLAYER_COLORS[winner.player].name}`} WINS!` : 'FINISHED!', WORLD_W / 2, y + 12, PLAYER_COLORS[winner.player].light, 3, 'center');
+  r.text(list.length > 1 ? `${racerName(winner)}${winner.skill || winner.name ? '' : ` ${PLAYER_COLORS[winner.player].name}`} WINS!` : 'FINISHED!', WORLD_W / 2, y + 12, PLAYER_COLORS[winner.player].light, 3, 'center');
   const best = Math.min(...list.map((x) => x.bestLap ?? Infinity));
   list.forEach((racer, i) => {
     const top = y + 46 + i * 24;
@@ -37,5 +37,5 @@ export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, to
   if (touch) {
     drawButton(r, AGAIN);
     drawButton(r, TRACKS);
-  } else if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC: TRACKS', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
+  } else if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC / SELECT: TRACKS', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
 }

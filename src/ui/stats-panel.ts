@@ -11,7 +11,7 @@ export function drawStatsPanel(r: SpriteBatch, x: number, y: number, length: num
   const columns: [string, string][] = [
     ['LENGTH', `${(length * METRES_PER_PIXEL).toFixed(1)} M`],
     ['LAP RECORD', record ? `${formatTime(record.time)} ${record.name}` : '--'],
-    ['PLAYER BEST', playerBest === null ? '--' : formatTime(playerBest)],
+    ['PLAYER BEST', playerBest === null ? '--' : `${formatTime(playerBest)} ${stats.playerBestName ?? ''}`.trim()],
     ['RACES', `${stats.races}`],
     ['PLAYER WINS', `${stats.playerWins}`],
   ];
