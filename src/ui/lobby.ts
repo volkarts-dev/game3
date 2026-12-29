@@ -1,5 +1,6 @@
 import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_H, WORLD_W } from '../core/world';
+import { isPad } from '../input/gamepad';
 import { deviceLabel } from '../input/input';
 import { hasLetterKeys, KEY_LAYOUTS } from '../input/keyboard';
 import { NAME_LENGTH, OK, type NameEditor } from '../names/name-editor';
@@ -60,7 +61,7 @@ function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void
       if (player.editor) nameBoxes(r, player.editor, x, !hasLetterKeys(player.device) && blink(time, 0.7));
       else drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
       if (!player.editor) r.text(player.name || 'NO NAME', x + w - 6, 106, player.name ? PAPER : DIM, 1, 'right');
-      r.text(player.typing ? 'TYPE, THEN ENTER' : deviceLabel(player.device), x + w / 2, 190, PAPER, 1, 'center');
+      r.text(cardLabel(player), x + w / 2, 190, PAPER, 1, 'center');
       continue;
     }
     const cpu = cpus[i - players.length];
@@ -71,6 +72,16 @@ function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void
       r.text('TO JOIN', x + w / 2, 162, PAPER, 1, 'center');
     }
   }
+}
+
+/** The line at the bottom of a card: the player's device, or what to press while entering a name. */
+function cardLabel({ device, editor, typing }: LobbyPlayer): string {
+  if (editor?.position === OK) {
+    const caps = KEY_LAYOUTS.find((k) => k.id === device)?.caps;
+    const [accept, cancel] = isPad(device) || !caps ? ['A', 'B'] : [caps[0], caps[2]];
+    return `${accept}: OK   ${cancel}: CANCEL`;
+  }
+  return typing ? 'TYPE, THEN ENTER' : deviceLabel(device);
 }
 
 /** Three letters and OK, side by side in a player's card. */

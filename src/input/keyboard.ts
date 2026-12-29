@@ -22,7 +22,15 @@ export const KEY_LAYOUTS: KeyLayout[] = [
 /** True for a device whose controls are letters, so it cannot steer and type at the same time. */
 export const hasLetterKeys = (device: string) => KEY_LAYOUTS.some((k) => k.id === device && k.up.startsWith('Key'));
 
-/** What a key means in a name: A to Z, a blank, 'Backspace' or 'Enter'. Null for all others. */
+/** A key pressed while someone types. */
+export interface TypedKey {
+  /** A to Z, a blank, 'Backspace' or 'Enter'. */
+  text: string;
+  /** Its position, which tells whether it is also the up or down of a layout. */
+  code: string;
+}
+
+/** What a key means in a name. Null for keys that mean nothing there. */
 export function readTyped(e: Pick<KeyboardEvent, 'key' | 'code'>): string | null {
   if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Enter') return e.key;
   if (/^[a-z]$/i.test(e.key)) return e.key.toUpperCase();

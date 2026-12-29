@@ -20,7 +20,8 @@ Lift it to roll out. The cart backs up by itself when you drag behind it or when
 
 Press accelerate to join and brake to leave. Pressing accelerate again opens three letter boxes for an optional
 name: up and down change the letter, left and right move between the boxes, OK keeps it. On a gamepad use the
-d-pad or stick, A for the next box and B to go back. On the keyboard just type the name and press Enter. Names are remembered per keyboard layout or gamepad.
+d-pad or stick, A for the next box and B to go back. On the keyboard just type the name and press Enter.
+On OK, A or up accepts the name, and B or down cancels. Names are remembered per keyboard layout or gamepad.
 Enter, Space or Start leads to the track picker with its eight
 tracks, and then to the race. The difficulty is above the tracks: go up to it and steer to change it.
 Esc or Select pauses, M mutes.

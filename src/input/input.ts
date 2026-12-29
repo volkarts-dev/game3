@@ -1,7 +1,7 @@
 import { IDLE, type Controls } from '../race/controls';
 import { connectedPads, isPad, padId, readPad, readPadButtons, type PadButtons } from './gamepad';
 import { TOUCH, Touch } from './touch';
-import { KEY_LAYOUTS, readKeys, readTyped } from './keyboard';
+import { KEY_LAYOUTS, readKeys, readTyped, type TypedKey } from './keyboard';
 
 export interface MenuInput {
   /**
@@ -17,8 +17,8 @@ export interface MenuInput {
   start: boolean;
   back: boolean;
   mute: boolean;
-  /** Keys for text, while someone types. See `readTyped`. */
-  typed: string[];
+  /** Keys for text, while someone types. */
+  typed: TypedKey[];
 }
 
 export function deviceLabel(id: string): string {
@@ -29,7 +29,7 @@ export function deviceLabel(id: string): string {
 export class Input {
   private held = new Set<string>();
   private pressed: string[] = [];
-  private typed: string[] = [];
+  private typed: TypedKey[] = [];
   private typing = false;
   private pads = new Map<string, PadButtons>();
 
@@ -47,7 +47,7 @@ export class Input {
       const text = this.typing ? readTyped(e) : null;
       if (text) {
         e.preventDefault();
-        if (!e.repeat) this.typed.push(text);
+        if (!e.repeat) this.typed.push({ text, code: e.code });
         return;
       }
       if (!e.repeat) this.pressed.push(e.code);

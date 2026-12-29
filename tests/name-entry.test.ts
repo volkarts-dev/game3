@@ -60,6 +60,24 @@ describe('entering a name', () => {
     expect(names.get(PAD)).toBe('BOB');
   });
 
+  it.each([[PAD, ['brake'], ['accelerate']], ['arrows', KEYS.down, KEYS.up]] as const)('cancels or accepts on OK: %s', (device, cancel, accept) => {
+    names.set(device, 'BOB');
+    const toOk = () => {
+      entry.open(device);
+      press(device, 'up');
+      for (let i = 0; i < 3; i++) press(device, 'right');
+    };
+    toOk();
+    // Nothing is left for the lobby, where the same button would leave the game.
+    expect(press(device, ...cancel).brake).toEqual([]);
+    expect(entry.editor(device)).toBeUndefined();
+    expect(names.get(device)).toBe('BOB');
+    toOk();
+    press(device, ...accept);
+    expect(entry.editor(device)).toBeUndefined();
+    expect(names.get(device)).toBe('COB');
+  });
+
   it('works with the four keys of a keyboard layout', () => {
     entry.open('wasd');
     for (const key of ['up', 'right', 'down', 'right', 'up', 'up', 'right']) press('wasd', ...KEYS[key]);
@@ -106,7 +124,10 @@ describe('entering a name', () => {
 });
 
 describe('typing a name', () => {
-  const type = (...typed: string[]) => entry.update({ ...menu('', []), typed }, { direction: () => 0 }, FRAME);
+  const type = (...texts: string[]) => {
+    const typed = texts.map((text) => ({ text, code: text.length === 1 ? `Key${text}` : text }));
+    return entry.update({ ...menu('', []), typed }, { direction: () => 0 }, FRAME);
+  };
 
   it('fills the boxes and confirms with Enter', () => {
     entry.open('wasd');
@@ -139,6 +160,18 @@ describe('typing a name', () => {
     expect(names.get('ijkl')).toBe('LEO');
     expect(entry.editor('arrows')?.name).toBe('TIM');
     expect(entry.editor(PAD)?.name).toBe('');
+  });
+
+  it('accepts with up and cancels with down on OK, also where those are letters', () => {
+    entry.open('wasd');
+    type('S', 'W', 'S', 'I', 'K');
+    expect(names.get('wasd')).toBe('');
+    type('W');
+    expect(names.get('wasd')).toBe('SWS');
+    entry.open('wasd');
+    type('T', 'O', 'M', 'S');
+    expect(entry.typist).toBeUndefined();
+    expect(names.get('wasd')).toBe('SWS');
   });
 
   it('reads the letter that is printed on the key', () => {

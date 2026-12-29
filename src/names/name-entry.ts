@@ -1,5 +1,6 @@
 import { isPad } from '../input/gamepad';
 import type { Input, MenuInput } from '../input/input';
+import { KEY_LAYOUTS, type TypedKey } from '../input/keyboard';
 import { HoldRepeat } from './hold-repeat';
 import { NameEditor, OK } from './name-editor';
 import type { NameStore } from './name-store';
@@ -9,6 +10,7 @@ interface Entry { editor: NameEditor; repeat: HoldRepeat }
 /**
  * Name entry in the lobby. Everyone edits at the same time, each with their own device: up and down turn
  * the letter, left and right move between the boxes. On a gamepad A also moves on and B goes back.
+ * On the OK box, A or up accepts the name, and B or down cancels.
  * On the keyboard, which there is only one of, the first player who opened the boxes can also type.
  */
 export class NameEntry {
@@ -41,17 +43,24 @@ export class NameEntry {
     };
   }
 
-  private type(key: string): void {
+  private type({ text, code }: TypedKey): void {
     const { typist } = this;
     const editor = typist && this.editor(typist);
     if (!editor) return;
     this.onStep();
-    if (key === 'Enter') this.finish(typist);
-    else if (key === 'Backspace') editor.erase();
-    else editor.type(key);
+    // Behind the last letter, the letters that steer this player are up and down again.
+    const keys = editor.position === OK ? KEY_LAYOUTS.find((k) => k.id === typist) : undefined;
+    if (text === 'Enter' || code === keys?.up) this.finish(typist);
+    else if (code === keys?.down) this.entries.delete(typist);
+    else if (text === 'Backspace') editor.erase();
+    else editor.type(text);
   }
 
   private edit(device: string, { editor, repeat }: Entry, m: MenuInput, held: number, dt: number): void {
+    if (editor.position === OK && m.brake.includes(device)) {
+      this.entries.delete(device);
+      return;
+    }
     const pressed = Number(m.up.includes(device)) - Number(m.down.includes(device));
     if (pressed !== 0) {
       repeat.restart();
