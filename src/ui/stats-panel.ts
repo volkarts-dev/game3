@@ -1,5 +1,5 @@
 import type { SpriteBatch } from '../render/sprite-batch';
-import type { TrackStats } from '../stats/track-stats';
+import { playerBest, type LapEntry, type TrackStats } from '../stats/track-stats';
 import { DIM, formatTime, GOLD, PANEL, PAPER } from './theme';
 
 /** A toy cart is 20 pixels and about 40 cm long. */
@@ -7,11 +7,12 @@ const METRES_PER_PIXEL = 0.02;
 const COLUMN = 118;
 
 export function drawStatsPanel(r: SpriteBatch, x: number, y: number, length: number, stats: TrackStats): void {
-  const { record, playerBest } = stats;
+  const lap = (e: LapEntry | null) => (e ? `${formatTime(e.time)} ${e.name}` : '--');
+  const record = stats.top[0] ?? null;
   const columns: [string, string][] = [
     ['LENGTH', `${(length * METRES_PER_PIXEL).toFixed(1)} M`],
-    ['LAP RECORD', record ? `${formatTime(record.time)} ${record.name}` : '--'],
-    ['PLAYER BEST', playerBest === null ? '--' : `${formatTime(playerBest)} ${stats.playerBestName ?? ''}`.trim()],
+    ['LAP RECORD', lap(record)],
+    ['PLAYER BEST', lap(playerBest(stats))],
     ['RACES', `${stats.races}`],
     ['PLAYER WINS', `${stats.playerWins}`],
   ];

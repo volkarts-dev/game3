@@ -24,7 +24,7 @@ export const hasLetterKeys = (device: string) => KEY_LAYOUTS.some((k) => k.id ==
 
 /** A key pressed while someone types. */
 export interface TypedKey {
-  /** A to Z, a blank, 'Backspace' or 'Enter'. */
+  /** A to Z, a blank, 'Backspace', 'Enter' or 'Escape'. */
   text: string;
   /** Its position, which tells whether it is also the up or down of a layout. */
   code: string;
@@ -32,7 +32,7 @@ export interface TypedKey {
 
 /** What a key means in a name. Null for keys that mean nothing there. */
 export function readTyped(e: Pick<KeyboardEvent, 'key' | 'code'>): string | null {
-  if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Enter') return e.key;
+  if ([' ', 'Backspace', 'Enter', 'Escape'].includes(e.key)) return e.key;
   if (/^[a-z]$/i.test(e.key)) return e.key.toUpperCase();
   // On keyboards without Latin letters, go by the position of the key.
   return /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : null;

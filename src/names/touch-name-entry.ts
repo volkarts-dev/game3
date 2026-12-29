@@ -1,6 +1,6 @@
 import { TOUCH } from '../input/touch';
 import { inside, type Spot } from '../ui/buttons';
-import { arrowButton, letterBox, NAME_CLEAR, NAME_OK } from '../ui/touch-name-screen';
+import { arrowButton, letterBox, NAME_CANCEL, NAME_CLEAR, NAME_OK } from '../ui/touch-name-screen';
 import { HoldRepeat } from './hold-repeat';
 import { NAME_LENGTH, NameEditor } from './name-editor';
 import type { NameStore } from './name-store';
@@ -10,23 +10,25 @@ export class TouchNameEntry {
   editor: NameEditor | null = null;
   private repeat = new HoldRepeat();
 
-  constructor(private names: NameStore, private onStep: () => void) {}
+  constructor(
+    private names: NameStore,
+    private onStep: () => void,
+    private onAccept: (device: string, name: string) => void,
+  ) {}
 
   open(): void {
     this.editor = new NameEditor(this.names.get(TOUCH));
-  }
-
-  close(): void {
-    this.editor = null;
   }
 
   tap(p: Spot): void {
     const { editor } = this;
     if (!editor) return;
     if (inside(NAME_OK, p)) {
+      this.editor = null;
       this.names.set(TOUCH, editor.name);
-      this.close();
-    } else if (inside(NAME_CLEAR, p)) editor.clear();
+      this.onAccept(TOUCH, editor.name);
+    } else if (inside(NAME_CANCEL, p)) this.editor = null;
+    else if (inside(NAME_CLEAR, p)) editor.clear();
     else this.turnAt(p, 1);
     this.onStep();
   }

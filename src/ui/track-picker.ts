@@ -6,9 +6,10 @@ import { buildCentreline } from '../track/centreline';
 import { LEVELS } from '../track/levels';
 import { drawDifficultyBar, drawDifficultyButton } from './difficulty-bar';
 import { drawStatsPanel } from './stats-panel';
+import { drawTopTen } from './top-ten';
 import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
-const MAP_SCALE = 0.2;
+const MAP_SCALE = 0.16;
 export const MAP_COLUMNS = 4;
 
 const LINES = LEVELS.map(buildCentreline);
@@ -20,13 +21,14 @@ const MAPS = LINES.map(({ samples, step }) => {
     .map((p) => [Math.round(p.x * MAP_SCALE), Math.round((p.y - BOUNDS.y0) * MAP_SCALE)]);
 });
 
-const CARD_W = 140;
+const CARD_W = 108;
 const CARD_H = 100;
+const LEFT = 25;
+const TOP_TEN_W = 130;
 
 function card(i: number) {
-  const left = (WORLD_W - CARD_W * MAP_COLUMNS - 10 * (MAP_COLUMNS - 1)) / 2;
   return {
-    x: left + (i % MAP_COLUMNS) * (CARD_W + 10), y: 76 + Math.floor(i / MAP_COLUMNS) * (CARD_H + 14),
+    x: LEFT + (i % MAP_COLUMNS) * (CARD_W + 6), y: 76 + Math.floor(i / MAP_COLUMNS) * (CARD_H + 14),
     w: CARD_W, h: CARD_H,
   };
 }
@@ -52,8 +54,8 @@ export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number
     const on = i === selected;
     r.rect(x - 2, y - 2, w + 4, h + 4, on ? (onDifficulty ? DIM : blink(time, 0.9) ? GOLD : PAPER) : INK);
     r.rect(x, y, w, h, on ? [52, 96, 52] : PANEL);
-    const ox = x + 6;
-    const oy = y + 10;
+    const ox = x + 3;
+    const oy = y + 18;
     const thick = Math.round(LEVELS[i].halfWidth * 2 * MAP_SCALE) - 2;
     for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2 - 1, oy + dy - thick / 2 - 1, thick + 2, thick + 2, INK);
     for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2, oy + dy - thick / 2, thick, thick, on ? PAPER : DIM);
@@ -62,7 +64,8 @@ export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number
     if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
     r.text(LEVELS[i].name, x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
   });
-  drawStatsPanel(r, 25, 298, LINES[selected].length, stats);
+  drawTopTen(r, WORLD_W - LEFT - TOP_TEN_W, 76, TOP_TEN_W, 2 * CARD_H + 14, stats.top);
+  drawStatsPanel(r, LEFT, 298, LINES[selected].length, stats);
   const lapText = `${laps} LAP${laps > 1 ? 'S' : ''}`;
   if (touch) {
     r.text('PICK A TRACK', 252, 26, GOLD, 3, 'center', [120, 40, 40]);

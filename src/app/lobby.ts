@@ -8,6 +8,8 @@ const MAX_PLAYERS = 4;
 export class Lobby {
   /** Input device per player slot. */
   players: string[] = [];
+  /** Names that players entered since they joined. */
+  private names = new Map<string, string>();
   private lapChoice = 2;
 
   get laps(): number {
@@ -16,6 +18,15 @@ export class Lobby {
 
   nextLapChoice(): void {
     this.lapChoice = (this.lapChoice + 1) % LAP_CHOICES.length;
+  }
+
+  /** Three letters, or empty for a player who has not entered any since joining. */
+  nameOf(device: string): string {
+    return this.names.get(device) ?? '';
+  }
+
+  setName(device: string, name: string): void {
+    this.names.set(device, name);
   }
 
   joinByTouch(): void {
@@ -37,6 +48,8 @@ export class Lobby {
     if (!input.touch.preferred) this.players = this.players.filter((p) => p !== TOUCH);
     // A pad that was unplugged gives its slot back.
     this.players = this.players.filter((p) => input.connected(p));
+    // Whoever takes a free place may be someone else.
+    for (const device of [...this.names.keys()]) if (!this.players.includes(device)) this.names.delete(device);
     const [first] = this.players;
     if (m.left.includes(first)) this.lapChoice = Math.max(0, this.lapChoice - 1);
     if (m.right.includes(first)) this.lapChoice = Math.min(LAP_CHOICES.length - 1, this.lapChoice + 1);

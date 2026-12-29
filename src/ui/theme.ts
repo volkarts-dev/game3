@@ -7,7 +7,8 @@ export const DIM: RGB = [150, 156, 172];
 export const ALERT: RGB = [255, 60, 52];
 export const GOLD: RGB = [255, 210, 74];
 
-export const PLACES = ['1ST', '2ND', '3RD', '4TH'];
+/** 1ST, 2ND and so on, counted from 0. */
+export const place = (index: number) => `${index + 1}${['ST', 'ND', 'RD'][index] ?? 'TH'}`;
 
 export const formatTime = (t: number) => {
   const minutes = Math.floor(t / 60);

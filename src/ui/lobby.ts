@@ -1,22 +1,16 @@
 import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_H, WORLD_W } from '../core/world';
-import { isPad } from '../input/gamepad';
 import { deviceLabel } from '../input/input';
-import { hasLetterKeys, KEY_LAYOUTS } from '../input/keyboard';
-import { NAME_LENGTH, OK, type NameEditor } from '../names/name-editor';
+import { KEY_LAYOUTS } from '../input/keyboard';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { fillGrid } from '../race/difficulty';
 import { drawCartStack } from '../scene/cart-view';
-import { drawLetterBox } from './letter-box';
 import { blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
 export interface LobbyPlayer {
   device: string;
+  /** From an earlier top ten, or empty. */
   name: string;
-  /** Set while this player enters a name. */
-  editor?: NameEditor;
-  /** The letters of the keyboard go to this player's editor. */
-  typing: boolean;
 }
 
 export interface LobbyState {
@@ -43,7 +37,7 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   else if (blink(time, 1)) {
     r.text('ENTER / START: TRACKS', WORLD_W / 2, 300, GOLD, 2, 'center', INK);
   }
-  r.text(`ACCELERATE: JOIN, AGAIN TO SET A NAME   BRAKE: LEAVE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
+  r.text(`ACCELERATE: JOIN   BRAKE: LEAVE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
 }
 
 function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void {
@@ -58,10 +52,9 @@ function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void
     r.rect(x, 100, w, 104, PANEL);
     r.text(`P${i + 1}`, x + 6, 106, player ? color.light : DIM);
     if (player) {
-      if (player.editor) nameBoxes(r, player.editor, x, !hasLetterKeys(player.device) && blink(time, 0.7));
-      else drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
-      if (!player.editor) r.text(player.name || 'NO NAME', x + w - 6, 106, player.name ? PAPER : DIM, 1, 'right');
-      r.text(cardLabel(player), x + w / 2, 190, PAPER, 1, 'center');
+      drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
+      r.text(player.name, x + w - 6, 106, PAPER, 1, 'right');
+      r.text(deviceLabel(player.device), x + w / 2, 190, PAPER, 1, 'center');
       continue;
     }
     const cpu = cpus[i - players.length];
@@ -71,30 +64,6 @@ function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void
       r.text('ACCELERATE', x + w / 2, 150, PAPER, 1, 'center');
       r.text('TO JOIN', x + w / 2, 162, PAPER, 1, 'center');
     }
-  }
-}
-
-/** The line at the bottom of a card: the player's device, or what to press while entering a name. */
-function cardLabel({ device, editor, typing }: LobbyPlayer): string {
-  if (editor?.position === OK) {
-    const caps = KEY_LAYOUTS.find((k) => k.id === device)?.caps;
-    const [accept, cancel] = isPad(device) || !caps ? ['A', 'B'] : [caps[0], caps[2]];
-    return `${accept}: OK   ${cancel}: CANCEL`;
-  }
-  return typing ? 'TYPE, THEN ENTER' : deviceLabel(device);
-}
-
-/** Three letters and OK, side by side in a player's card. */
-function nameBoxes(r: SpriteBatch, editor: NameEditor, x: number, arrows: boolean): void {
-  r.text('NAME', x + 134, 106, GOLD, 1, 'right');
-  for (let i = 0; i <= NAME_LENGTH; i++) {
-    const box = { x: x + 8 + i * 32, y: 134, w: 28, h: 34 };
-    const active = i === editor.position;
-    if (i === OK) drawLetterBox(r, box, 'OK', 2, active);
-    else drawLetterBox(r, box, editor.letters[i], 3, active);
-    if (!active || i === OK || !arrows) continue;
-    r.text('↑', box.x + box.w / 2, box.y - 12, GOLD, 1, 'center');
-    r.text('↓', box.x + box.w / 2, box.y + box.h + 5, GOLD, 1, 'center');
   }
 }
 

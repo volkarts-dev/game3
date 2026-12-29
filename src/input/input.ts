@@ -45,22 +45,27 @@ export class Input {
         this.touch.preferred = false;
       }
       const text = this.typing ? readTyped(e) : null;
+      if (text) e.preventDefault();
+      if (e.repeat) return;
       if (text) {
-        e.preventDefault();
-        if (!e.repeat) this.typed.push({ text, code: e.code });
+        this.typed.push({ text, code: e.code });
         return;
       }
-      if (!e.repeat) this.pressed.push(e.code);
+      this.pressed.push(e.code);
       this.held.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
     window.addEventListener('blur', () => this.held.clear());
   }
 
-  /** While someone types, the letters, Space, Backspace and Enter are text and control nothing. */
+  /** While someone types, the letters, Space, Backspace, Enter and Escape are text and control nothing. */
   setTyping(on: boolean): void {
-    if (on && !this.typing) this.held.clear();
     this.typing = on;
+  }
+
+  /** Let go of all keys: those still held down count again when they are pressed anew. */
+  releaseKeys(): void {
+    this.held.clear();
   }
 
   connected(device: string): boolean {

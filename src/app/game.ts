@@ -18,13 +18,15 @@ import { Particles } from '../scene/particles';
 import { drawTouchDrive } from '../scene/touch-view';
 import { drawWorld } from '../scene/world';
 import { StatsStore } from '../stats/stats-store';
-import { addRace, type Milestone } from '../stats/track-stats';
+import { racerName } from '../race/names';
+import { addRace, renameEntry, type Milestone, type NewEntry } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
-import { AGAIN, drawButton, inside, NAME, PAUSE, PICKER_BACK, PICKER_DIFFICULTY, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
+import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_DIFFICULTY, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
 import { drawLobby } from '../ui/lobby';
+import { drawNameCards, type NameCard } from '../ui/name-cards';
 import { drawPause } from '../ui/pause';
-import { drawResults } from '../ui/results';
+import { CARDS_TOP, drawResults } from '../ui/results';
 import { drawTouchLobby } from '../ui/touch-lobby';
 import { drawTouchNameScreen } from '../ui/touch-name-screen';
 import { drawTrackPicker, trackAt } from '../ui/track-picker';
@@ -66,9 +68,11 @@ export class Game {
   private sound = new Sound();
   private stats = new StatsStore();
   private milestone: Milestone = null;
+  /** Players who entered the top ten in the last race. */
+  private entered: NewEntry[] = [];
   private names = new NameStore();
-  private nameEntry = new NameEntry(this.names, () => this.sound.tick());
-  private touchNameEntry = new TouchNameEntry(this.names, () => this.sound.tick());
+  private nameEntry = new NameEntry(this.names, () => this.sound.tick(), (d, name) => this.acceptName(d, name));
+  private touchNameEntry = new TouchNameEntry(this.names, () => this.sound.tick(), (d, name) => this.acceptName(d, name));
 
   constructor(private canvas: HTMLCanvasElement) {
     this.input = new Input(canvas);
@@ -120,7 +124,7 @@ export class Game {
   private newRace(): void {
     const { players, laps } = this.lobby;
     const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length, this.difficulty.value)];
-    const names = players.map((device) => this.names.get(device));
+    const names = players.map((device) => this.lobby.nameOf(device));
     this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills, names));
   }
 
@@ -165,27 +169,13 @@ export class Game {
     return this.input.touch.preferred && this.lobby.players.every((p) => p === TOUCH);
   }
 
-  private handleLobby(m: MenuInput, dt: number): void {
-    const { lobby, nameEntry, input } = this;
-    if (m.back) nameEntry.cancelAll();
-    const rest = nameEntry.update(m, input, dt);
-    // Players who joined earlier open their name boxes with the same button.
-    for (const device of rest.accelerate) if (lobby.players.includes(device)) nameEntry.open(device);
-    lobby.update(rest, input, (count) => this.sound.beep(440 + count * 110));
-    nameEntry.keepOnly(lobby.players);
-    if (!this.touchLobby) this.touchNameEntry.close();
-    const { longPress } = input.touch;
-    this.touchNameEntry.hold(longPress && this.renderer.toWorld(longPress), dt);
-    // The first start keeps names that were just entered, so nobody is cut off; the next one goes on.
-    if (m.start && !nameEntry.finishAll() && lobby.players.length > 0) this.mode = 'tracks';
-  }
-
   private handleMenus(dt: number): void {
     const m = this.input.menu();
     if (m.mute) this.sound.toggleMute();
     switch (this.mode) {
       case 'lobby':
-        this.handleLobby(m, dt);
+        this.lobby.update(m, this.input, (count) => this.sound.beep(440 + count * 110));
+        if (m.start && this.lobby.players.length > 0) this.mode = 'tracks';
         break;
       case 'tracks': {
         const choice = readTrackChoice(m, this.lobby.players);
@@ -204,7 +194,8 @@ export class Game {
         break;
       }
       case 'results':
-        if (m.back) this.demo('tracks');
+        if (this.enteringNames) this.handleNames(m, dt);
+        else if (m.back) this.demo('tracks');
         else if (m.start) this.newRace();
         break;
     }
@@ -213,13 +204,8 @@ export class Game {
   private handleTap(p: Spot): void {
     switch (this.mode) {
       case 'lobby':
-        if (this.touchNameEntry.editor) this.touchNameEntry.tap(p);
-        else if (this.touchLobby && inside(NAME, p)) this.touchNameEntry.open();
-        else {
-          this.nameEntry.finishAll();
-          this.lobby.joinByTouch();
-          this.mode = 'tracks';
-        }
+        this.lobby.joinByTouch();
+        this.mode = 'tracks';
         break;
       case 'tracks': {
         if (inside(PICKER_BACK, p)) this.mode = 'lobby';
@@ -237,8 +223,9 @@ export class Game {
         } else if (inside(PAUSE, p)) this.setPaused(true);
         break;
       case 'results':
-        if (inside(AGAIN, p)) this.newRace();
-        if (inside(TRACKS, p)) this.demo('tracks');
+        if (this.enteringNames) this.touchNameEntry.tap(p);
+        else if (inside(AGAIN, p)) this.newRace();
+        else if (inside(TRACKS, p)) this.demo('tracks');
         break;
     }
   }
@@ -277,7 +264,7 @@ export class Game {
 
     if (this.mode === 'race' && race.over) {
       this.resultsIn -= dt;
-      if (this.resultsIn <= 0) this.mode = 'results';
+      if (this.resultsIn <= 0) this.showResults();
     }
   }
 
@@ -296,9 +283,43 @@ export class Game {
 
   private recordRace(): void {
     const { name } = this.level.track.level;
-    const { stats, milestone } = addRace(this.stats.get(name), this.race);
+    const { stats, milestone, entered } = addRace(this.stats.get(name), this.race);
     this.stats.set(name, stats);
     this.milestone = milestone;
+    this.entered = entered;
+  }
+
+  /** Everyone who entered the top ten gets to enter a name, all at the same time. */
+  private showResults(): void {
+    this.mode = 'results';
+    const devices = this.entered.map((e) => this.lobby.players[e.player]);
+    this.input.releaseKeys();
+    this.nameEntry.open(devices.filter((d) => d !== TOUCH));
+    if (devices.includes(TOUCH)) this.touchNameEntry.open();
+  }
+
+  private get enteringNames(): boolean {
+    return this.nameEntry.active || this.touchNameEntry.editor !== null;
+  }
+
+  private handleNames(m: MenuInput, dt: number): void {
+    const { nameEntry, touchNameEntry, input } = this;
+    nameEntry.update(m, input, dt);
+    nameEntry.keepOnly((device) => input.connected(device));
+    const { longPress } = input.touch;
+    touchNameEntry.hold(longPress && this.renderer.toWorld(longPress), dt);
+  }
+
+  /** The top ten already has the entry, under the name the player raced with. */
+  private acceptName(device: string, name: string): void {
+    const track = this.level.track.level.name;
+    const player = this.lobby.players.indexOf(device);
+    const entry = this.entered.find((e) => e.player === player);
+    if (!entry) return;
+    const racer = this.race.racers[player];
+    racer.name = name;
+    this.lobby.setName(device, name);
+    this.stats.set(track, renameEntry(this.stats.get(track), entry.place, racerName(racer)));
   }
 
   private draw(): void {
@@ -306,13 +327,10 @@ export class Game {
     const { batch } = renderer;
     renderer.drawGround(clock);
     drawWorld(batch, this.particles, race, clock);
-    if (this.mode === 'lobby' && this.touchNameEntry.editor) drawTouchNameScreen(batch, this.touchNameEntry.editor);
-    else if (this.mode === 'lobby' && this.touchLobby) drawTouchLobby(batch, this.names.get(TOUCH), clock);
+    if (this.mode === 'lobby' && this.touchLobby) drawTouchLobby(batch, clock);
     else if (this.mode === 'lobby') {
       const { laps } = lobby;
-      const { names, nameEntry } = this;
-      const players = lobby.players.map((device) => (
-        { device, name: names.get(device), editor: nameEntry.editor(device), typing: nameEntry.typist === device }));
+      const players = lobby.players.map((device) => ({ device, name: lobby.nameOf(device) }));
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
       drawTrackPicker(batch, {
@@ -323,10 +341,28 @@ export class Game {
       if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
       drawHud(batch, race, lobby.hasTouch, clock);
       if (this.mode === 'race' && lobby.hasTouch && !this.paused) drawButton(batch, PAUSE);
-      if (this.mode === 'results') drawResults(batch, race, this.milestone, lobby.hasTouch, clock);
+      if (this.mode === 'results') this.drawEnd();
       if (this.paused) drawPause(batch, this.pauseReason, lobby.hasTouch);
     }
     renderer.present();
+  }
+
+  private drawEnd(): void {
+    const { renderer: { batch }, race, clock, lobby, nameEntry, touchNameEntry } = this;
+    const entered: NameCard[] = this.entered.map((e) => {
+      const device = lobby.players[e.player];
+      return { ...e, device, name: racerName(race.racers[e.player]), editor: nameEntry.editor(device), typing: nameEntry.typist === device };
+    });
+    if (touchNameEntry.editor) {
+      const mine = entered.find((c) => c.device === TOUCH)!;
+      drawTouchNameScreen(batch, touchNameEntry.editor, mine, entered.filter((c) => c !== mine), clock);
+      return;
+    }
+    const waiting = this.enteringNames;
+    // On a touch screen, the buttons need the room of the cards afterwards.
+    const cards = entered.length > 0 && (waiting || !lobby.hasTouch);
+    drawResults(batch, race, { milestone: this.milestone, touch: lobby.hasTouch, cards, waiting }, clock);
+    if (cards) drawNameCards(batch, entered, CARDS_TOP, clock);
   }
 
   private drawTouch(): void {

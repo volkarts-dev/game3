@@ -6,7 +6,7 @@ import { timeLeft, waitingForPlayers } from '../race/standings';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawGuideBubble, needsHelp } from '../scene/guidance-view';
-import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
+import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, place } from './theme';
 
 /** Room on the right for the pause button on touch screens. */
 const PAUSE_ROOM = 64;
@@ -35,7 +35,7 @@ function racerPanel(r: SpriteBatch, race: Race, racer: Racer, x: number, width: 
     r.text(racer.guidance === 'wrong-way' ? 'WRONG WAY!' : 'BACK TO TRACK', x + 30, 10, PAPER);
     return;
   }
-  r.text(PLACES[racer.place - 1], x + 30, 5, racer.place === 1 ? GOLD : PAPER);
+  r.text(place(racer.place - 1), x + 30, 5, racer.place === 1 ? GOLD : PAPER);
   if (racer.finishTime !== null) {
     r.text(`FINISH ${formatTime(racer.finishTime)}`, x + 56, 5, PAPER);
   } else {

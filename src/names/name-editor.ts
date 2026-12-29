@@ -11,20 +11,14 @@ export class NameEditor {
   readonly letters: string[];
   position = 0;
   private untouched = true;
-  private before: string;
 
   constructor(name: string) {
     this.letters = [...name.padEnd(NAME_LENGTH)].slice(0, NAME_LENGTH);
-    this.before = this.name;
   }
 
   /** Empty when all boxes are blank: the player goes without a name. */
   get name(): string {
     return this.letters.join('').trim();
-  }
-
-  get changed(): boolean {
-    return this.name !== this.before;
   }
 
   turn(by: number, box = this.position): void {

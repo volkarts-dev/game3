@@ -1,5 +1,5 @@
 import { loadObject, saveObject } from '../core/storage';
-import { NO_STATS, type TrackStats } from './track-stats';
+import { readStats, type TrackStats } from './track-stats';
 
 const KEY = 'backyard-rc:track-stats';
 
@@ -8,7 +8,7 @@ export class StatsStore {
   private all = loadObject<TrackStats>(KEY);
 
   get(track: string): TrackStats {
-    return { ...NO_STATS, ...this.all[track] };
+    return readStats(this.all[track]);
   }
 
   set(track: string, stats: TrackStats): void {

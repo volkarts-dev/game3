@@ -7,12 +7,24 @@ import type { SpriteBatch } from '../render/sprite-batch';
 import { drawCartStack } from '../scene/cart-view';
 import type { Milestone } from '../stats/track-stats';
 import { AGAIN, drawButton, TRACKS } from './buttons';
-import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
+import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, place } from './theme';
 
-export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, touch: boolean, time: number): void {
+export interface ResultsState {
+  milestone: Milestone;
+  touch: boolean;
+  /** Leave room for the name cards below. */
+  cards: boolean;
+  /** Someone still enters a name, so nobody can go on. */
+  waiting: boolean;
+}
+
+/** Where the name cards go below the results. */
+export const CARDS_TOP = 236;
+
+export function drawResults(r: SpriteBatch, race: Race, { milestone, touch, cards, waiting }: ResultsState, time: number): void {
   const list = standings(race);
   const h = 78 + list.length * 24;
-  const y = Math.round((WORLD_H - h) / 2) + 10;
+  const y = cards ? 34 : Math.round((WORLD_H - h) / 2) + 10;
   r.rect(130, y - 2, 380, h + 4, GOLD);
   r.rect(132, y, 376, h, INK);
   const winner = list[0];
@@ -22,7 +34,7 @@ export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, to
     const top = y + 46 + i * 24;
     r.rect(140, top, 360, 20, PANEL);
     r.rect(140, top, 4, 20, PLAYER_COLORS[racer.player].main);
-    r.text(PLACES[i], 152, top + 7, i === 0 ? GOLD : PAPER);
+    r.text(place(i), 152, top + 7, i === 0 ? GOLD : PAPER);
     drawCartStack(r, racer.player, 196, top + 13, 0, 1);
     r.text(racerName(racer), 216, top + 7, PAPER);
     if (racer.skill) r.text(racer.skill.level, 342, top + 7, DIM);
@@ -34,7 +46,9 @@ export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, to
   if (milestone) {
     r.text(milestone === 'record' ? 'NEW LAP RECORD!' : 'NEW PLAYER BEST LAP!', WORLD_W / 2, y + h - 30, GOLD, 1, 'center');
   }
-  if (touch) {
+  if (waiting) {
+    if (blink(time, 1)) r.text('TOP TEN! ENTER YOUR NAME', WORLD_W / 2, 214, GOLD, 2, 'center', INK);
+  } else if (touch) {
     drawButton(r, AGAIN);
     drawButton(r, TRACKS);
   } else if (blink(time, 1)) r.text('ENTER / START: AGAIN    ESC / SELECT: TRACKS', WORLD_W / 2, y + h - 18, PAPER, 1, 'center');
