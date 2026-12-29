@@ -38,8 +38,8 @@ export interface Recorded { stats: TrackStats; milestone: Milestone; entered: Ne
 /** Fastest lap by a person. The computer drivers take three places at most, so it is always in the list. */
 export const playerBest = (stats: TrackStats) => stats.top.find((e) => !e.computer) ?? null;
 
-/** Add a finished race. Also says which people entered the top ten, and whether one set a new best lap. */
-export function addRace(stats: TrackStats, race: Race): Recorded {
+/** The top ten together with the best laps of a race, and which of those made it. */
+function rankLaps(stats: TrackStats, race: Race) {
   const laps = race.racers.filter((r) => r.bestLap !== null).map((racer) => {
     const entry: LapEntry = { time: racer.bestLap!, name: racerName(racer) };
     if (racer.skill) entry.computer = true;
@@ -49,8 +49,16 @@ export function addRace(stats: TrackStats, race: Race): Recorded {
     .sort((a, b) => a.time - b.time)
     .filter((e, i, all) => !e.computer || all.findIndex((o) => o.computer && o.name === e.name) === i)
     .slice(0, TOP);
+  return { top, made: laps.filter((l) => top.includes(l.entry)) };
+}
 
-  const entered = laps.filter((l) => !l.entry.computer && top.includes(l.entry))
+/** The racers whose best lap so far is a top ten time. */
+export const topTenRacers = (stats: TrackStats, race: Race) => new Set(rankLaps(stats, race).made.map((l) => l.racer));
+
+/** Add a finished race. Also says which people entered the top ten, and whether one set a new best lap. */
+export function addRace(stats: TrackStats, race: Race): Recorded {
+  const { top, made } = rankLaps(stats, race);
+  const entered = made.filter((l) => !l.entry.computer)
     .map(({ racer, entry }) => ({ player: racer.player, place: top.indexOf(entry), time: entry.time }));
   const won = race.racers.some((r) => !r.skill && r.place === 1 && r.finishTime !== null);
   const next = { races: stats.races + 1, playerWins: stats.playerWins + (won ? 1 : 0), top };

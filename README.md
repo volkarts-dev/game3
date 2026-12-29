@@ -13,13 +13,14 @@ There are five difficulties, from beginner to expert, where Zoe makes no mistake
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
 The track picker shows statistics for the selected track: length, lap record, best player lap, races, wins and the
-ten best laps. Each computer driver is in that list only once, marked AI.
+ten best laps. Each computer driver is in that list only once, marked AI. During a race, a best
+lap that is a top ten time is highlighted.
 They are stored in the browser, so every device has its own.
 
 Players who enter the top ten put in a three-letter name on the end screen, all at the same time. Up and down change
 the letter, left and right move between the boxes. On a gamepad use the d-pad or stick, A for the next box and B to
 go back. On OK, A or up accepts the name, and B or down cancels. A player who has the keyboard alone can just type
-the name and press Enter.
+the name and press Enter. A name lasts while the players go on to the next race, and is forgotten on the join screen.
 
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.

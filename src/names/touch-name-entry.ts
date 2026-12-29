@@ -3,7 +3,6 @@ import { inside, type Spot } from '../ui/buttons';
 import { arrowButton, letterBox, NAME_CANCEL, NAME_CLEAR, NAME_OK } from '../ui/touch-name-screen';
 import { HoldRepeat } from './hold-repeat';
 import { NAME_LENGTH, NameEditor } from './name-editor';
-import type { NameStore } from './name-store';
 
 /** Name entry on a phone: arrow buttons above and below each letter, which repeat while held. */
 export class TouchNameEntry {
@@ -11,13 +10,13 @@ export class TouchNameEntry {
   private repeat = new HoldRepeat();
 
   constructor(
-    private names: NameStore,
+    private nameOf: (device: string) => string,
     private onStep: () => void,
     private onAccept: (device: string, name: string) => void,
   ) {}
 
   open(): void {
-    this.editor = new NameEditor(this.names.get(TOUCH));
+    this.editor = new NameEditor(this.nameOf(TOUCH));
   }
 
   tap(p: Spot): void {
@@ -25,7 +24,6 @@ export class TouchNameEntry {
     if (!editor) return;
     if (inside(NAME_OK, p)) {
       this.editor = null;
-      this.names.set(TOUCH, editor.name);
       this.onAccept(TOUCH, editor.name);
     } else if (inside(NAME_CANCEL, p)) this.editor = null;
     else if (inside(NAME_CLEAR, p)) editor.clear();

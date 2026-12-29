@@ -7,14 +7,9 @@ import { fillGrid } from '../race/difficulty';
 import { drawCartStack } from '../scene/cart-view';
 import { blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
-export interface LobbyPlayer {
-  device: string;
-  /** From an earlier top ten, or empty. */
-  name: string;
-}
-
 export interface LobbyState {
-  players: LobbyPlayer[];
+  /** Input device per player slot. */
+  players: string[];
   laps: number;
   pads: number;
   muted: boolean;
@@ -29,7 +24,7 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   r.text('BACKYARD RC', WORLD_W / 2, 26 + Math.round(Math.sin(time * 2) * 2), GOLD, 6, 'center', [120, 40, 40]);
 
   playerCards(r, players, time);
-  keyCaps(r, players.map((p) => p.device));
+  keyCaps(r, players);
   gamepad(r, pads);
 
   r.text(`P1 STEERS LAPS  ← ${laps} →`, WORLD_W / 2, 280, players.length ? PAPER : DIM, 1, 'center');
@@ -40,21 +35,20 @@ export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyS
   r.text(`ACCELERATE: JOIN   BRAKE: LEAVE   M: SOUND ${muted ? 'OFF' : 'ON'}`, WORLD_W / 2, 334, DIM, 1, 'center');
 }
 
-function playerCards(r: SpriteBatch, players: LobbyPlayer[], time: number): void {
+function playerCards(r: SpriteBatch, players: string[], time: number): void {
   const w = 140;
   const left = (WORLD_W - w * 4 - 30) / 2;
   const cpus = fillGrid(4 - players.length);
   for (let i = 0; i < 4; i++) {
     const x = left + i * (w + 10);
-    const player = players[i];
+    const device = players[i];
     const color = PLAYER_COLORS[i];
-    r.rect(x - 1, 99, w + 2, 106, player ? color.main : INK);
+    r.rect(x - 1, 99, w + 2, 106, device ? color.main : INK);
     r.rect(x, 100, w, 104, PANEL);
-    r.text(`P${i + 1}`, x + 6, 106, player ? color.light : DIM);
-    if (player) {
+    r.text(`P${i + 1}`, x + 6, 106, device ? color.light : DIM);
+    if (device) {
       drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
-      r.text(player.name, x + w - 6, 106, PAPER, 1, 'right');
-      r.text(deviceLabel(player.device), x + w / 2, 190, PAPER, 1, 'center');
+      r.text(deviceLabel(device), x + w / 2, 190, PAPER, 1, 'center');
       continue;
     }
     const cpu = cpus[i - players.length];

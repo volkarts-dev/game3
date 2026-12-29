@@ -4,14 +4,13 @@ import { Sound } from '../audio/sound';
 import { deviceLabel, Input, type MenuInput } from '../input/input';
 import { TOUCH } from '../input/touch';
 import { NameEntry } from '../names/name-entry';
-import { NameStore } from '../names/name-store';
 import { TouchNameEntry } from '../names/touch-name-entry';
 import { AiDriver } from '../race/ai-driver';
 import { IDLE, type Controls } from '../race/controls';
 import { fillGrid } from '../race/difficulty';
 import { createRace, STEP, stepRace } from '../race/race';
 import { HeadingDriver } from '../race/steer-towards';
-import type { Race } from '../race/types';
+import type { Race, Racer } from '../race/types';
 import { Renderer } from '../render/renderer';
 import { confetti, raceEffects } from '../scene/effects';
 import { Particles } from '../scene/particles';
@@ -19,7 +18,7 @@ import { drawTouchDrive } from '../scene/touch-view';
 import { drawWorld } from '../scene/world';
 import { StatsStore } from '../stats/stats-store';
 import { racerName } from '../race/names';
-import { addRace, renameEntry, type Milestone, type NewEntry } from '../stats/track-stats';
+import { addRace, NO_STATS, renameEntry, topTenRacers, type Milestone, type NewEntry } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
 import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_DIFFICULTY, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
@@ -67,12 +66,16 @@ export class Game {
   private touchDriver = new HeadingDriver();
   private sound = new Sound();
   private stats = new StatsStore();
+  /** Statistics of the track from before the race. */
+  private statsBefore = NO_STATS;
+  private topTen = new Set<Racer>();
   private milestone: Milestone = null;
   /** Players who entered the top ten in the last race. */
   private entered: NewEntry[] = [];
-  private names = new NameStore();
-  private nameEntry = new NameEntry(this.names, () => this.sound.tick(), (d, name) => this.acceptName(d, name));
-  private touchNameEntry = new TouchNameEntry(this.names, () => this.sound.tick(), (d, name) => this.acceptName(d, name));
+  private nameEntry = new NameEntry(
+    (device) => this.lobby.nameOf(device), () => this.sound.tick(), (device, name) => this.acceptName(device, name));
+  private touchNameEntry = new TouchNameEntry(
+    (device) => this.lobby.nameOf(device), () => this.sound.tick(), (device, name) => this.acceptName(device, name));
 
   constructor(private canvas: HTMLCanvasElement) {
     this.input = new Input(canvas);
@@ -120,10 +123,23 @@ export class Game {
     this.startRace(mode, race);
   }
 
+  /** Names last while people go on racing. From the join screen, someone else may take over. */
+  private toLobby(): void {
+    this.lobby.forgetNames();
+    this.mode = 'lobby';
+  }
+
+  private quitRace(): void {
+    this.demo('lobby');
+    this.toLobby();
+  }
+
   /** Players take the first places on the grid, computer drivers the rest. */
   private newRace(): void {
     const { players, laps } = this.lobby;
     const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length, this.difficulty.value)];
+    this.statsBefore = this.stats.get(this.level.track.level.name);
+    this.topTen.clear();
     const names = players.map((device) => this.lobby.nameOf(device));
     this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills, names));
   }
@@ -179,7 +195,7 @@ export class Game {
         break;
       case 'tracks': {
         const choice = readTrackChoice(m, this.lobby.players);
-        if (choice?.type === 'back') this.mode = 'lobby';
+        if (choice?.type === 'back') this.toLobby();
         if (choice?.type === 'race') this.newRace();
         if (choice?.type === 'move') this.movePicker(choice.dx, choice.dy);
         break;
@@ -187,7 +203,7 @@ export class Game {
       case 'race': {
         const gone = this.lobby.players.find((p) => !this.input.connected(p));
         if (this.paused) {
-          if (m.back) this.demo('lobby');
+          if (m.back) this.quitRace();
           else if (m.start && !gone) this.setPaused(false);
         } else if (gone) this.setPaused(true, `${deviceLabel(gone)} DISCONNECTED`);
         else if (m.start || m.back) this.setPaused(true);
@@ -208,7 +224,7 @@ export class Game {
         this.mode = 'tracks';
         break;
       case 'tracks': {
-        if (inside(PICKER_BACK, p)) this.mode = 'lobby';
+        if (inside(PICKER_BACK, p)) this.toLobby();
         if (inside(PICKER_LAPS, p)) this.lobby.nextLapChoice();
         if (inside(PICKER_DIFFICULTY, p)) this.difficulty.next();
         const track = trackAt(p);
@@ -219,7 +235,7 @@ export class Game {
       case 'race':
         if (this.paused) {
           if (inside(RESUME, p)) this.setPaused(false);
-          if (inside(QUIT, p)) this.demo('lobby');
+          if (inside(QUIT, p)) this.quitRace();
         } else if (inside(PAUSE, p)) this.setPaused(true);
         break;
       case 'results':
@@ -272,6 +288,7 @@ export class Game {
     for (const e of this.race.events) {
       if (this.inMenu) continue;
       playRaceEvent(this.sound, e);
+      if (e.type === 'lap' || e.type === 'finish') this.topTen = topTenRacers(this.statsBefore, this.race);
       if (e.type === 'finish' && !e.racer.skill) confetti(this.particles, e.racer);
       if (e.type === 'over') {
         this.resultsIn = RESULTS_DELAY;
@@ -282,9 +299,8 @@ export class Game {
   }
 
   private recordRace(): void {
-    const { name } = this.level.track.level;
-    const { stats, milestone, entered } = addRace(this.stats.get(name), this.race);
-    this.stats.set(name, stats);
+    const { stats, milestone, entered } = addRace(this.statsBefore, this.race);
+    this.stats.set(this.level.track.level.name, stats);
     this.milestone = milestone;
     this.entered = entered;
   }
@@ -329,8 +345,7 @@ export class Game {
     drawWorld(batch, this.particles, race, clock);
     if (this.mode === 'lobby' && this.touchLobby) drawTouchLobby(batch, clock);
     else if (this.mode === 'lobby') {
-      const { laps } = lobby;
-      const players = lobby.players.map((device) => ({ device, name: lobby.nameOf(device) }));
+      const { players, laps } = lobby;
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
       drawTrackPicker(batch, {
@@ -339,7 +354,7 @@ export class Game {
       }, clock);
     } else {
       if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
-      drawHud(batch, race, lobby.hasTouch, clock);
+      drawHud(batch, race, this.topTen, lobby.hasTouch, clock);
       if (this.mode === 'race' && lobby.hasTouch && !this.paused) drawButton(batch, PAUSE);
       if (this.mode === 'results') this.drawEnd();
       if (this.paused) drawPause(batch, this.pauseReason, lobby.hasTouch);

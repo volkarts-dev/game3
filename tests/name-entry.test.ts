@@ -3,7 +3,6 @@ import { readPadButtons } from '../src/input/gamepad';
 import type { MenuInput } from '../src/input/input';
 import { readTyped } from '../src/input/keyboard';
 import { GRACE, NameEntry } from '../src/names/name-entry';
-import { NameStore } from '../src/names/name-store';
 
 type Press = 'accelerate' | 'brake' | 'up' | 'down' | 'left' | 'right';
 
@@ -21,7 +20,7 @@ function menu(device: string, presses: Press[]): MenuInput {
 /** On keys, up and accelerate are one key, and so are down and brake. */
 const KEYS: Record<string, Press[]> = { up: ['up', 'accelerate'], down: ['down', 'brake'], left: ['left'], right: ['right'] };
 
-let names: NameStore;
+let names: Map<string, string>;
 let entry: NameEntry;
 let accepted: string[];
 let held = 0;
@@ -34,9 +33,12 @@ function open(...devices: string[]) {
 }
 
 beforeEach(() => {
-  names = new NameStore();
+  names = new Map();
   accepted = [];
-  entry = new NameEntry(names, () => {}, (device, name) => accepted.push(`${device}=${name}`));
+  entry = new NameEntry((device) => names.get(device) ?? '', () => {}, (device, name) => {
+    accepted.push(`${device}=${name}`);
+    names.set(device, name);
+  });
   held = 0;
 });
 
@@ -50,7 +52,7 @@ describe('entering a name', () => {
     press(PAD, 'down');
     press(PAD, 'accelerate');
     expect(entry.editor(PAD)?.letters.join('')).toBe('DAZ');
-    expect(names.get(PAD)).toBe('');
+    expect(accepted).toEqual([]);
     press(PAD, 'accelerate');
     expect(entry.editor(PAD)).toBeUndefined();
     expect(names.get(PAD)).toBe('DAZ');
@@ -149,7 +151,7 @@ describe('typing a name', () => {
     type('D', 'A');
     type('N');
     type('X');
-    expect(names.get('wasd')).toBe('');
+    expect(accepted).toEqual([]);
     type('Enter');
     expect(names.get('wasd')).toBe('DAN');
     expect(entry.typist).toBeUndefined();
@@ -188,7 +190,7 @@ describe('typing a name', () => {
   it('accepts with up and cancels with down on OK, also where those are letters', () => {
     open('wasd');
     type('S', 'W', 'S', 'I', 'K');
-    expect(names.get('wasd')).toBe('');
+    expect(accepted).toEqual([]);
     type('W');
     expect(names.get('wasd')).toBe('SWS');
     open('wasd');

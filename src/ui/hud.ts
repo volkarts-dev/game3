@@ -6,15 +6,17 @@ import { timeLeft, waitingForPlayers } from '../race/standings';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawGuideBubble, needsHelp } from '../scene/guidance-view';
+import { AI_BADGE_W, drawAiBadge } from './ai-badge';
 import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, place } from './theme';
 
 /** Room on the right for the pause button on touch screens. */
 const PAUSE_ROOM = 64;
 
-export function drawHud(r: SpriteBatch, race: Race, touch: boolean, time: number): void {
+/** `topTen` has the racers whose best lap is a top ten time. */
+export function drawHud(r: SpriteBatch, race: Race, topTen: Set<Racer>, touch: boolean, time: number): void {
   const width = (WORLD_W - (touch ? PAUSE_ROOM : 0)) / race.racers.length;
   r.rect(0, 0, WORLD_W, 28, INK);
-  race.racers.forEach((racer, i) => racerPanel(r, race, racer, i * width, width, time));
+  race.racers.forEach((racer, i) => racerPanel(r, race, racer, topTen.has(racer), i * width, width, time));
   for (const racer of race.racers) if (needsHelp(racer)) drawGuideBubble(r, race, racer, time);
 
   if (race.time < 0) countdown(r, race);
@@ -23,14 +25,15 @@ export function drawHud(r: SpriteBatch, race: Race, touch: boolean, time: number
   if (closing !== null && !race.over && waitingForPlayers(race)) r.text(`${Math.ceil(closing)}`, WORLD_W / 2, 326, GOLD, 3, 'center', INK);
 }
 
-function racerPanel(r: SpriteBatch, race: Race, racer: Racer, x: number, width: number, time: number): void {
+function racerPanel(r: SpriteBatch, race: Race, racer: Racer, topTen: boolean, x: number, width: number, time: number): void {
   const color = PLAYER_COLORS[racer.player];
   const lost = needsHelp(racer);
   const flash = lost && blink(time);
   r.rect(x + 2, 2, width - 4, 24, flash ? ALERT : PANEL);
   r.rect(x + 2, 2, 22, 24, color.main);
   r.rect(x + 2, 24, 22, 2, color.dark);
-  r.text(racerName(racer), x + 13, 10, INK, 1, 'center');
+  r.text(racerName(racer), x + 13, racer.skill ? 4 : 10, INK, 1, 'center');
+  if (racer.skill) drawAiBadge(r, x + 13 - AI_BADGE_W / 2, 13);
   if (lost) {
     r.text(racer.guidance === 'wrong-way' ? 'WRONG WAY!' : 'BACK TO TRACK', x + 30, 10, PAPER);
     return;
@@ -44,7 +47,9 @@ function racerPanel(r: SpriteBatch, race: Race, racer: Racer, x: number, width: 
   const last = racer.lastLap === null ? '--' : formatTime(racer.lastLap);
   const best = racer.bestLap === null ? '--' : formatTime(racer.bestLap);
   r.text(`${last}`, x + 30, 16, DIM);
-  r.text(`BEST ${best}`, x + 74, 16, DIM);
+  const text = `BEST ${best}`;
+  if (topTen) r.rect(x + 72, 14, text.length * 6 + 3, 11, GOLD);
+  r.text(text, x + 74, 16, topTen ? INK : DIM);
 }
 
 function countdown(r: SpriteBatch, race: Race): void {

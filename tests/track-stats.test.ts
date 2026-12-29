@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { driversAt, NORMAL } from '../src/race/difficulty';
 import { createRace } from '../src/race/race';
-import { addRace, NO_STATS, playerBest, readStats, renameEntry, type TrackStats } from '../src/stats/track-stats';
+import { addRace, NO_STATS, playerBest, readStats, renameEntry, topTenRacers, type TrackStats } from '../src/stats/track-stats';
+import type { Race } from '../src/race/types';
 import { buildTrack } from '../src/track/build';
 import { FIGURE_EIGHT } from '../src/track/levels';
 
@@ -85,6 +86,15 @@ describe('the top ten', () => {
     stats = addRace(stats, finished(12.5, 10.8, 'ZOE')).stats;
     stats = addRace(stats, finished(13, 11.4, 'ZOE')).stats;
     expect(names(stats)).toEqual(['ZOE 10.8', 'P1 12', 'P1 12.5', 'P1 13']);
+  });
+
+  it('knows during the race whose best lap is in it', () => {
+    const players = (race: Race) => [...topTenRacers(full, race)].map((r) => r.player);
+    expect(players(finished(null, 30, 'ZOE'))).toEqual([]);
+    expect(players(finished(19.5, 18.5, 'ZOE'))).toEqual([1]);
+    expect(players(finished(12, 11.5, 'ZOE'))).toEqual([0, 1]);
+    // Two laps that would each fit, but only one place left.
+    expect(players(finished(18.8, 18.5, 'ZOE'))).toEqual([1]);
   });
 
   it('takes the name a player enters afterwards', () => {

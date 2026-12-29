@@ -3,7 +3,6 @@ import type { Input, MenuInput } from '../input/input';
 import { KEY_LAYOUTS, type TypedKey } from '../input/keyboard';
 import { HoldRepeat } from './hold-repeat';
 import { NameEditor, OK } from './name-editor';
-import type { NameStore } from './name-store';
 
 interface Entry { editor: NameEditor; repeat: HoldRepeat }
 
@@ -22,14 +21,14 @@ export class NameEntry {
   private grace = 0;
 
   constructor(
-    private names: NameStore,
+    private nameOf: (device: string) => string,
     private onStep: () => void,
     private onAccept: (device: string, name: string) => void,
   ) {}
 
-  /** Start with the names that were last entered on these devices. */
+  /** Start with the names these players already have. */
   open(devices: string[]): void {
-    this.entries = new Map(devices.map((d) => [d, { editor: new NameEditor(this.names.get(d)), repeat: new HoldRepeat() }]));
+    this.entries = new Map(devices.map((d) => [d, { editor: new NameEditor(this.nameOf(d)), repeat: new HoldRepeat() }]));
     const onKeys = devices.filter((d) => !isPad(d));
     this.keyboardPlayer = onKeys.length === 1 ? onKeys[0] : undefined;
     this.grace = GRACE;
@@ -103,7 +102,6 @@ export class NameEntry {
 
   private accept(device: string, editor: NameEditor): void {
     this.entries.delete(device);
-    this.names.set(device, editor.name);
     this.onAccept(device, editor.name);
   }
 
