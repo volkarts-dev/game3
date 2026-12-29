@@ -3,20 +3,26 @@ import { playRaceEvent } from '../audio/race-sounds';
 import { Sound } from '../audio/sound';
 import { mod } from '../core/math';
 import { deviceLabel, Input } from '../input/input';
+import { TOUCH } from '../input/touch';
 import { autopilot } from '../race/autopilot';
 import type { Controls } from '../race/controls';
 import { createRace, STEP, stepRace } from '../race/race';
+import { HeadingDriver } from '../race/steer-towards';
 import type { Race } from '../race/types';
 import { Renderer } from '../render/renderer';
 import { confetti, raceEffects } from '../scene/effects';
 import { Particles } from '../scene/particles';
+import { drawTouchDrive } from '../scene/touch-view';
 import { drawWorld } from '../scene/world';
 import { LEVELS } from '../track/levels';
+import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
 import { drawLobby } from '../ui/lobby';
 import { drawPause } from '../ui/pause';
 import { drawResults } from '../ui/results';
-import { drawTrackPicker } from '../ui/track-picker';
+import { drawTouchLobby } from '../ui/touch-lobby';
+import { drawTrackPicker, trackAt } from '../ui/track-picker';
+import { goFullscreenOnTouch } from './fullscreen';
 import { loadLevel } from './level-store';
 import { Lobby } from './lobby';
 import { readTrackChoice } from './track-choice';
@@ -45,14 +51,19 @@ export class Game {
   private atlas = buildAtlas();
   private renderer: Renderer;
   private particles = new Particles();
-  private input = new Input();
+  private input: Input;
+  private touchDriver = new HeadingDriver();
   private sound = new Sound();
 
   constructor(private canvas: HTMLCanvasElement) {
+    this.input = new Input(canvas);
     this.renderer = this.createRenderer();
     this.demo('lobby');
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'race') this.setPaused(true);
+    });
+    goFullscreenOnTouch(canvas, () => {
+      if (this.mode === 'race') this.setPaused(true);
     });
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { this.renderer = this.createRenderer(); });
@@ -77,6 +88,7 @@ export class Game {
     this.mode = mode;
     this.race = race;
     this.paused = false;
+    this.touchDriver.reset();
     this.particles.clear();
     this.renderer.clearSkids();
   }
@@ -112,6 +124,7 @@ export class Game {
     this.last = now;
     this.clock += dt;
     this.handleMenus();
+    for (const tap of this.input.touch.takeTaps()) this.handleTap(this.renderer.toWorld(tap));
     if (!this.paused) this.simulate(dt);
     this.sound.drive(this.mode === 'race' && !this.paused ? this.race.racers : []);
     this.draw();
@@ -149,10 +162,42 @@ export class Game {
     }
   }
 
+  private handleTap(p: Spot): void {
+    switch (this.mode) {
+      case 'lobby':
+        this.lobby.joinByTouch();
+        this.mode = 'tracks';
+        break;
+      case 'tracks': {
+        if (inside(PICKER_BACK, p)) this.mode = 'lobby';
+        if (inside(PICKER_LAPS, p)) this.lobby.nextLapChoice();
+        const track = trackAt(p);
+        if (track >= 0) {
+          if (track !== this.levelIndex) this.pickLevel(track);
+          this.newRace();
+        }
+        break;
+      }
+      case 'race':
+        if (this.paused) {
+          if (inside(RESUME, p)) this.setPaused(false);
+          if (inside(QUIT, p)) this.demo('lobby');
+        } else if (inside(PAUSE, p)) this.setPaused(true);
+        break;
+      case 'results':
+        if (inside(AGAIN, p)) this.newRace();
+        if (inside(TRACKS, p)) this.demo('tracks');
+        break;
+    }
+  }
+
   private controls(): Controls[] {
-    return this.race.racers.map((r, i) => (this.inMenu
-      ? autopilot(this.level.track, r.cart, DEMO_LANES[i], 0.92 - i * 0.03)
-      : this.input.read(this.lobby.players[r.player])));
+    return this.race.racers.map((r, i) => {
+      if (this.inMenu) return autopilot(this.level.track, r.cart, DEMO_LANES[i], 0.92 - i * 0.03);
+      const device = this.lobby.players[r.player];
+      if (device === TOUCH) return this.touchDriver.controls(r.cart, this.input.touch.heading, STEP);
+      return this.input.read(device);
+    });
   }
 
   private simulate(dt: number): void {
@@ -196,16 +241,28 @@ export class Game {
     const { batch } = renderer;
     renderer.drawGround(clock);
     drawWorld(batch, this.particles, race, clock);
-    if (this.mode === 'lobby') {
+    if (this.mode === 'lobby' && this.input.touch.preferred) drawTouchLobby(batch, clock);
+    else if (this.mode === 'lobby') {
       const { players, laps } = lobby;
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
-      drawTrackPicker(batch, this.levelIndex, lobby.laps, clock);
+      drawTrackPicker(batch, this.levelIndex, lobby.laps, lobby.hasTouch, clock);
     } else {
+      if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
       drawHud(batch, race, clock);
-      if (this.mode === 'results') drawResults(batch, race, clock);
-      if (this.paused) drawPause(batch, this.pauseReason);
+      if (this.mode === 'race' && lobby.hasTouch && !this.paused) drawButton(batch, PAUSE);
+      if (this.mode === 'results') drawResults(batch, race, lobby.hasTouch, clock);
+      if (this.paused) drawPause(batch, this.pauseReason, lobby.hasTouch);
     }
     renderer.present();
+  }
+
+  private drawTouch(): void {
+    const { renderer, input: { touch } } = this;
+    const racer = this.race.racers[this.lobby.players.indexOf(TOUCH)];
+    if (!touch.stick || racer.finishTime !== null) return;
+    const anchor = renderer.toWorld(touch.stick.anchor);
+    const thumb = renderer.toWorld(touch.stick.now);
+    drawTouchDrive(renderer.batch, racer.cart, racer.player, touch.heading, anchor, thumb);
   }
 }

@@ -1,5 +1,6 @@
 import { IDLE, type Controls } from '../race/controls';
 import { connectedPads, isPad, padId, readPad, readPadButtons, type PadButtons } from './gamepad';
+import { TOUCH, Touch } from './touch';
 import { KEY_LAYOUTS, readKeys } from './keyboard';
 
 export interface MenuInput {
@@ -14,6 +15,7 @@ export interface MenuInput {
 }
 
 export function deviceLabel(id: string): string {
+  if (id === TOUCH) return 'TOUCH';
   return KEY_LAYOUTS.find((k) => k.id === id)?.label ?? `GAMEPAD ${Number(id.slice(4)) + 1}`;
 }
 
@@ -22,11 +24,17 @@ export class Input {
   private pressed: string[] = [];
   private pads = new Map<string, PadButtons>();
 
-  constructor() {
+  readonly touch: Touch;
+
+  constructor(target: HTMLElement) {
+    this.touch = new Touch(target);
     const ours = new Set(KEY_LAYOUTS.flatMap((k) => [k.up, k.down, k.left, k.right]).concat('Space', 'Enter', 'Escape'));
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (ours.has(e.code)) e.preventDefault();
+      if (ours.has(e.code)) {
+        e.preventDefault();
+        this.touch.preferred = false;
+      }
       if (!e.repeat) this.pressed.push(e.code);
       this.held.add(e.code);
     });
