@@ -1,7 +1,38 @@
 import { TOP_SPEED } from '../race/cart';
 import type { Racer } from '../race/types';
 
-interface Motor { osc: OscillatorNode; whine: OscillatorNode; gain: GainNode; skid: GainNode }
+/** What makes one cart's motor sound different from the next. */
+interface Voice {
+  wave: OscillatorType;
+  whineWave: OscillatorType;
+  /** Pitch when standing still, and how much is added at top speed, in Hz. */
+  idle: number;
+  range: number;
+  /** Pitch of the gear whine as a multiple of the motor. */
+  gear: number;
+  /** Low-pass filter in Hz: lower is duller. */
+  tone: number;
+  /** Uneven running: how fast (Hz) and how much (share of the pitch). */
+  flutter: number;
+  flutterDepth: number;
+  volume: number;
+}
+
+/** One per grid place. */
+const VOICES: Voice[] = [
+  { wave: 'sawtooth', whineWave: 'triangle', idle: 90, range: 330, gear: 3.02, tone: 1500, flutter: 5, flutterDepth: 0.004, volume: 1 },
+  { wave: 'sawtooth', whineWave: 'sine', idle: 132, range: 520, gear: 4.03, tone: 2400, flutter: 9, flutterDepth: 0.003, volume: 0.8 },
+  { wave: 'square', whineWave: 'triangle', idle: 58, range: 215, gear: 2.01, tone: 900, flutter: 7, flutterDepth: 0.01, volume: 0.85 },
+  { wave: 'triangle', whineWave: 'square', idle: 76, range: 250, gear: 1.49, tone: 1200, flutter: 13, flutterDepth: 0.035, volume: 1.1 },
+];
+
+interface Motor {
+  voice: Voice;
+  osc: OscillatorNode;
+  whine: OscillatorNode;
+  gain: GainNode;
+  skid: GainNode;
+}
 
 /** Small synthesised sound set: electric motors, tyre noise, beeps and bumps. */
 export class Sound {
@@ -38,22 +69,31 @@ export class Sound {
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.5, this.ctx.currentTime, 0.02);
   }
 
-  private motor(): Motor {
+  private motor(voice: Voice): Motor {
     const ctx = this.ctx!;
     const gain = ctx.createGain();
     gain.gain.value = 0;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 1500;
+    filter.frequency.value = voice.tone;
     const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
+    osc.type = voice.wave;
     const whine = ctx.createOscillator();
-    whine.type = 'triangle';
+    whine.type = voice.whineWave;
     osc.connect(filter);
     whine.connect(filter);
     filter.connect(gain).connect(this.master);
+    // Detune is in cents, so the flutter keeps its share of the pitch at any speed.
+    const flutter = ctx.createOscillator();
+    flutter.frequency.value = voice.flutter;
+    const depth = ctx.createGain();
+    depth.gain.value = voice.flutterDepth * 1731;
+    flutter.connect(depth);
+    depth.connect(osc.detune);
+    depth.connect(whine.detune);
     osc.start();
     whine.start();
+    flutter.start();
     const hiss = ctx.createBufferSource();
     hiss.buffer = this.noise;
     hiss.loop = true;
@@ -65,21 +105,22 @@ export class Sound {
     skid.gain.value = 0;
     hiss.connect(band).connect(skid).connect(this.master);
     hiss.start();
-    return { osc, whine, gain, skid };
+    return { voice, osc, whine, gain, skid };
   }
 
   /** Follow the carts; an empty list silences all motors. */
   drive(racers: Racer[]): void {
     if (!this.ctx) return;
-    while (this.motors.length < racers.length) this.motors.push(this.motor());
+    while (this.motors.length < racers.length) this.motors.push(this.motor(VOICES[this.motors.length % VOICES.length]));
     const t = this.ctx.currentTime;
     this.motors.forEach((m, i) => {
       const r = racers[i];
       const speed = r ? Math.abs(r.cart.forward) / TOP_SPEED : 0;
-      const pitch = 90 + speed * 330 + (r?.player ?? 0) * 7;
+      const { voice } = m;
+      const pitch = voice.idle + speed * voice.range;
       m.osc.frequency.setTargetAtTime(pitch, t, 0.03);
-      m.whine.frequency.setTargetAtTime(pitch * 3.02, t, 0.03);
-      m.gain.gain.setTargetAtTime(r ? (0.015 + speed * 0.05) * (r.skill ? 0.4 : 1) : 0, t, 0.05);
+      m.whine.frequency.setTargetAtTime(pitch * voice.gear, t, 0.03);
+      m.gain.gain.setTargetAtTime(r ? (0.015 + speed * 0.05) * voice.volume * (r.skill ? 0.55 : 1) : 0, t, 0.05);
       m.skid.gain.setTargetAtTime(r && !r.cart.grass && r.cart.slip > 40 ? Math.min(0.12, r.cart.slip / 900) : 0, t, 0.04);
     });
   }

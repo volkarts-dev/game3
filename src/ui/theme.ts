@@ -10,7 +10,7 @@ export const GOLD: RGB = [255, 210, 74];
 
 export const PLACES = ['1ST', '2ND', '3RD', '4TH'];
 
-export const racerName = (r: Racer) => (r.skill ? 'CPU' : `P${r.player + 1}`);
+export const racerName = (r: Racer) => r.skill?.driver ?? `P${r.player + 1}`;
 
 export const formatTime = (t: number) => {
   const minutes = Math.floor(t / 60);

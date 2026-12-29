@@ -5,6 +5,7 @@ import { createRace, STEP } from '../src/race/race';
 import type { Skill } from '../src/race/types';
 import { buildTrack } from '../src/track/build';
 import { LEVELS } from '../src/track/levels';
+import { distanceAt } from '../src/track/query';
 import { autopilot, run } from './helpers';
 
 const LAPS = 3;
@@ -55,11 +56,32 @@ describe.each(LEVELS.map((level) => ({ name: level.name, level })))('computer dr
     const [pro, club, rookie] = [PRO, CLUB, ROOKIE].map((s) => {
       const { race, finished } = raceOf(track, [s], 5);
       expect(finished).toBe(true);
-      expect(race.events.some((e) => e.type === 'rescue'), s.name).toBe(false);
+      expect(race.events.some((e) => e.type === 'rescue'), s.level).toBe(false);
       return race.racers[0].finishTime!;
     });
     expect(club).toBeGreaterThan(pro * 1.04);
     expect(rookie).toBeGreaterThan(club * 1.06);
+  });
+
+  it('all make a mistake now and then, the pro least often', () => {
+    const wide = [PRO, ROOKIE].map((s) => {
+      let count = 0;
+      for (const seed of [3, 40, 500]) {
+        const race = createRace(track, [0], 99, [s]);
+        const driver = new AiDriver(s, seed);
+        let out = false;
+        run(race, 60, () => {
+          const { x, y } = race.racers[0].cart;
+          const now = distanceAt(track, x, y) > level.halfWidth - 4;
+          if (now && !out) count++;
+          out = now;
+          return driver.controls(race, race.racers[0], STEP);
+        });
+      }
+      return count;
+    });
+    expect(wide[0]).toBeGreaterThan(0);
+    expect(wide[1]).toBeGreaterThan(wide[0]);
   });
 
   it('finish in a pack, whatever their mistakes', () => {

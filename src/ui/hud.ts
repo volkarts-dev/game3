@@ -48,7 +48,7 @@ function racerPanel(r: SpriteBatch, race: Race, racer: Racer, x: number, width: 
 
 function countdown(r: SpriteBatch, race: Race): void {
   for (const racer of race.racers) {
-    r.text(racer.skill?.name ?? racerName(racer), racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
+    r.text(racerName(racer), racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
   }
   r.text(race.track.level.name, WORLD_W / 2, 150, GOLD, 2, 'center', INK);
   const left = Math.ceil(-race.time);

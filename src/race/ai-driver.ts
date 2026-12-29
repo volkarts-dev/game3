@@ -6,13 +6,13 @@ import { HeadingDriver } from './steer-towards';
 import type { Race, Racer, Skill } from './types';
 
 export const PRO: Skill = {
-  name: 'PRO', topSpeed: 0.97, cornering: 430, racingLine: 0.85, wander: 0, reaction: 0.12, slipEvery: Infinity,
+  driver: 'ZOE', level: 'PRO', topSpeed: 0.97, cornering: 430, racingLine: 0.85, wander: 0, reaction: 0.12, slipEvery: 22,
 };
 export const CLUB: Skill = {
-  name: 'CLUB', topSpeed: 0.88, cornering: 300, racingLine: 0.45, wander: 4, reaction: 0.3, slipEvery: 14,
+  driver: 'MAX', level: 'CLUB', topSpeed: 0.88, cornering: 300, racingLine: 0.45, wander: 4, reaction: 0.3, slipEvery: 14,
 };
 export const ROOKIE: Skill = {
-  name: 'ROOKIE', topSpeed: 0.76, cornering: 215, racingLine: 0, wander: 9, reaction: 0.6, slipEvery: 7,
+  driver: 'BOB', level: 'ROOKIE', topSpeed: 0.76, cornering: 215, racingLine: 0, wander: 9, reaction: 0.6, slipEvery: 7,
 };
 
 /** The computer drivers that fill up a grid with this many free places: always as mixed as possible. */
@@ -77,7 +77,7 @@ export class AiDriver {
     return out;
   }
 
-  /** Now and then a driver who is not a pro runs wide for a moment. */
+  /** Now and then every driver runs wide for a moment; the better, the less often. */
   private updateSlip(dt: number): void {
     this.slipping = Math.max(0, this.slipping - dt);
     this.nextSlip -= dt;

@@ -5,7 +5,9 @@ export type Guidance = 'ok' | 'wrong-way' | 'missed-gate';
 
 /** How well a computer driver drives. */
 export interface Skill {
-  name: string;
+  /** Three letters, like in an arcade high score list. */
+  driver: string;
+  level: string;
   /** Share of the cart's top speed it dares on a straight. */
   topSpeed: number;
   /** Sideways pull it accepts in a bend; more means faster corners. */

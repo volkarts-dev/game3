@@ -46,7 +46,10 @@ function playerCards(r: SpriteBatch, players: string[], time: number): void {
     r.rect(x - 1, 99, w + 2, 106, device ? color.main : INK);
     r.rect(x, 100, w, 104, PANEL);
     r.text(`P${i + 1}`, x + 6, 106, device ? color.light : DIM);
-    if (!device) r.text(`OR CPU: ${cpus[i - players.length].name}`, x + w / 2, 190, DIM, 1, 'center');
+    if (!device) {
+      const cpu = cpus[i - players.length];
+      r.text(`OR ${cpu.driver}: ${cpu.level}`, x + w / 2, 190, DIM, 1, 'center');
+    }
     if (device) {
       drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
       r.text(deviceLabel(device), x + w / 2, 190, PAPER, 1, 'center');
