@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BOUNDS } from '../src/core/world';
-import { autopilot } from '../src/race/autopilot';
 import { createRace } from '../src/race/race';
 import { buildTrack } from '../src/track/build';
 import { LEVELS } from '../src/track/levels';
 import { distanceAt } from '../src/track/query';
-import { run } from './helpers';
+import { autopilot, run } from './helpers';
 
 const CROSSINGS: Record<string, number> = { 'BACKYARD 8': 1, 'LOOP THE LOOP': 1, CHAIN: 2 };
 

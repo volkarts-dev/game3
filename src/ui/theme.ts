@@ -1,4 +1,5 @@
 import type { RGB } from '../art/palette';
+import type { Racer } from '../race/types';
 
 export const INK: RGB = [18, 20, 28];
 export const PANEL: RGB = [30, 33, 46];
@@ -8,6 +9,8 @@ export const ALERT: RGB = [255, 60, 52];
 export const GOLD: RGB = [255, 210, 74];
 
 export const PLACES = ['1ST', '2ND', '3RD', '4TH'];
+
+export const racerName = (r: Racer) => (r.skill ? 'CPU' : `P${r.player + 1}`);
 
 export const formatTime = (t: number) => {
   const minutes = Math.floor(t / 60);

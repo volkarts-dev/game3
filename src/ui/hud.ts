@@ -1,34 +1,35 @@
 import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_W } from '../core/world';
 import { currentLap } from '../race/laps';
-import { timeLeft } from '../race/standings';
+import { timeLeft, waitingForPlayers } from '../race/standings';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
-import { drawGuideBubble } from '../scene/guidance-view';
-import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
+import { drawGuideBubble, needsHelp } from '../scene/guidance-view';
+import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES, racerName } from './theme';
 
-const PANEL_WIDTH = WORLD_W / 4;
+/** Room on the right for the pause button on touch screens. */
+const PAUSE_ROOM = 64;
 
-export function drawHud(r: SpriteBatch, race: Race, time: number): void {
+export function drawHud(r: SpriteBatch, race: Race, touch: boolean, time: number): void {
+  const width = (WORLD_W - (touch ? PAUSE_ROOM : 0)) / race.racers.length;
   r.rect(0, 0, WORLD_W, 28, INK);
-  race.racers.forEach((racer, i) => racerPanel(r, race, racer, i, time));
-  for (const racer of race.racers) if (racer.guidance !== 'ok') drawGuideBubble(r, race, racer, time);
+  race.racers.forEach((racer, i) => racerPanel(r, race, racer, i * width, width, time));
+  for (const racer of race.racers) if (needsHelp(racer)) drawGuideBubble(r, race, racer, time);
 
   if (race.time < 0) countdown(r, race);
   else if (race.time < 1) r.text('GO!', WORLD_W / 2, 170, [120, 240, 110], 5, 'center', INK);
   const closing = timeLeft(race);
-  if (closing !== null && !race.over) r.text(`${Math.ceil(closing)}`, WORLD_W / 2, 326, GOLD, 3, 'center', INK);
+  if (closing !== null && !race.over && waitingForPlayers(race)) r.text(`${Math.ceil(closing)}`, WORLD_W / 2, 326, GOLD, 3, 'center', INK);
 }
 
-function racerPanel(r: SpriteBatch, race: Race, racer: Racer, i: number, time: number): void {
-  const x = Math.round((WORLD_W - PANEL_WIDTH * race.racers.length) / 2 + i * PANEL_WIDTH);
+function racerPanel(r: SpriteBatch, race: Race, racer: Racer, x: number, width: number, time: number): void {
   const color = PLAYER_COLORS[racer.player];
-  const lost = racer.guidance !== 'ok';
+  const lost = needsHelp(racer);
   const flash = lost && blink(time);
-  r.rect(x + 2, 2, PANEL_WIDTH - 4, 24, flash ? ALERT : PANEL);
+  r.rect(x + 2, 2, width - 4, 24, flash ? ALERT : PANEL);
   r.rect(x + 2, 2, 22, 24, color.main);
   r.rect(x + 2, 24, 22, 2, color.dark);
-  r.text(`P${racer.player + 1}`, x + 8, 10, INK);
+  r.text(racerName(racer), x + 13, 10, INK, 1, 'center');
   if (lost) {
     r.text(racer.guidance === 'wrong-way' ? 'WRONG WAY!' : 'BACK TO TRACK', x + 30, 10, PAPER);
     return;
@@ -47,7 +48,7 @@ function racerPanel(r: SpriteBatch, race: Race, racer: Racer, i: number, time: n
 
 function countdown(r: SpriteBatch, race: Race): void {
   for (const racer of race.racers) {
-    r.text(`P${racer.player + 1}`, racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
+    r.text(racer.skill?.name ?? racerName(racer), racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
   }
   r.text(race.track.level.name, WORLD_W / 2, 150, GOLD, 2, 'center', INK);
   const left = Math.ceil(-race.time);

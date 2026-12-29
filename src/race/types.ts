@@ -3,8 +3,27 @@ import type { Cart } from './cart';
 
 export type Guidance = 'ok' | 'wrong-way' | 'missed-gate';
 
+/** How well a computer driver drives. */
+export interface Skill {
+  name: string;
+  /** Share of the cart's top speed it dares on a straight. */
+  topSpeed: number;
+  /** Sideways pull it accepts in a bend; more means faster corners. */
+  cornering: number;
+  /** 0 stays in the middle, 1 uses the whole inside of a bend. */
+  racingLine: number;
+  /** How far it drifts from side to side, in pixels. */
+  wander: number;
+  /** Seconds until it moves off after the start signal. */
+  reaction: number;
+  /** Seconds between mistakes, on average. */
+  slipEvery: number;
+}
+
 export interface Racer {
   player: number;
+  /** Set for computer drivers, null for people. */
+  skill: Skill | null;
   cart: Cart;
   /** Gates passed in order since the start. Gate 0 is the start line. */
   gates: number;

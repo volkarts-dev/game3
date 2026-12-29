@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { autopilot } from '../src/race/autopilot';
 import { IDLE } from '../src/race/controls';
 import { RESCUE_AFTER } from '../src/race/guidance';
 import { currentLap } from '../src/race/laps';
@@ -8,7 +7,7 @@ import type { Race } from '../src/race/types';
 import { buildTrack } from '../src/track/build';
 import { FIGURE_EIGHT, LEVELS } from '../src/track/levels';
 import { onGrass } from '../src/track/query';
-import { run } from './helpers';
+import { autopilot, run } from './helpers';
 
 const track = buildTrack(FIGURE_EIGHT);
 

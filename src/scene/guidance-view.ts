@@ -6,6 +6,9 @@ import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { ALERT, blink, INK, PAPER } from '../ui/theme';
 
+/** Only people get directions; a lost computer driver sorts itself out. */
+export const needsHelp = (r: Racer) => r.guidance !== 'ok' && !r.skill;
+
 /** Chevrons running along the track in the right direction, starting at the lost cart. */
 export function drawGuideArrows(r: SpriteBatch, race: Race, racer: Racer, time: number): void {
   if (racer.guidance !== 'wrong-way') return;

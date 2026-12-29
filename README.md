@@ -1,7 +1,7 @@
 # Backyard RC
 
-A top-down pixel art RC cart racer for 2 to 4 players on one screen, drawn with WebGL 2.
-One player can practise alone.
+A top-down pixel art RC cart racer for 1 to 4 players on one screen, drawn with WebGL 2.
+Every race has four carts: computer drivers with different skills (pro, club, rookie) take the free places.
 
 | Player input | Accelerate | Brake / reverse | Steer |
 | --- | --- | --- | --- |

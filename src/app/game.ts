@@ -4,8 +4,8 @@ import { Sound } from '../audio/sound';
 import { mod } from '../core/math';
 import { deviceLabel, Input } from '../input/input';
 import { TOUCH } from '../input/touch';
-import { autopilot } from '../race/autopilot';
-import type { Controls } from '../race/controls';
+import { AiDriver, fillGrid } from '../race/ai-driver';
+import { IDLE, type Controls } from '../race/controls';
 import { createRace, STEP, stepRace } from '../race/race';
 import { HeadingDriver } from '../race/steer-towards';
 import type { Race } from '../race/types';
@@ -27,7 +27,7 @@ import { loadLevel } from './level-store';
 import { Lobby } from './lobby';
 import { readTrackChoice } from './track-choice';
 
-const DEMO_LANES = [-9, 9, -3, 4];
+const GRID_SIZE = 4;
 /** Longest frame that is simulated. After a hidden tab or a hitch, slow down instead of jumping ahead. */
 const MAX_FRAME = 0.05;
 const RESULTS_DELAY = 1.6;
@@ -52,6 +52,8 @@ export class Game {
   private renderer: Renderer;
   private particles = new Particles();
   private input: Input;
+  /** One per racer; null where a player drives. */
+  private aiDrivers: (AiDriver | null)[] = [];
   private touchDriver = new HeadingDriver();
   private sound = new Sound();
 
@@ -87,6 +89,7 @@ export class Game {
   private startRace(mode: Mode, race: Race): void {
     this.mode = mode;
     this.race = race;
+    this.aiDrivers = race.racers.map((r) => r.skill && new AiDriver(r.skill, Math.floor(Math.random() * 1e9)));
     this.paused = false;
     this.touchDriver.reset();
     this.particles.clear();
@@ -95,14 +98,16 @@ export class Game {
 
   /** Carts drive themselves behind the menus. */
   private demo(mode: 'lobby' | 'tracks'): void {
-    const race = createRace(this.level.track, [0, 1, 2, 3], 9999);
+    const race = createRace(this.level.track, [0, 1, 2, 3], 9999, fillGrid(GRID_SIZE));
     race.time = 0;
     this.startRace(mode, race);
   }
 
+  /** Players take the first places on the grid, computer drivers the rest. */
   private newRace(): void {
     const { players, laps } = this.lobby;
-    this.startRace('race', createRace(this.level.track, players.map((_, i) => i), laps));
+    const skills = [...players.map(() => null), ...fillGrid(GRID_SIZE - players.length)];
+    this.startRace('race', createRace(this.level.track, [0, 1, 2, 3], laps, skills));
   }
 
   private pickLevel(index: number): void {
@@ -192,8 +197,11 @@ export class Game {
   }
 
   private controls(): Controls[] {
+    // Holding a pedal or the thumb during the countdown must not count as being stuck.
+    if (this.race.time < 0) return this.race.racers.map(() => IDLE);
     return this.race.racers.map((r, i) => {
-      if (this.inMenu) return autopilot(this.level.track, r.cart, DEMO_LANES[i], 0.92 - i * 0.03);
+      const ai = this.aiDrivers[i];
+      if (ai) return ai.controls(this.race, r, STEP);
       const device = this.lobby.players[r.player];
       if (device === TOUCH) return this.touchDriver.controls(r.cart, this.input.touch.heading, STEP);
       return this.input.read(device);
@@ -211,7 +219,7 @@ export class Game {
       race.racers.forEach((r, i) => { hits[i] = Math.max(hits[i], r.cart.hit); });
     }
     race.racers.forEach((r, i) => { r.cart.hit = hits[i]; });
-    const hardest = Math.max(...hits);
+    const hardest = Math.max(...hits.filter((_, i) => !race.racers[i].skill));
     if (this.mode === 'race' && hardest > HARD_HIT) this.sound.bump(hardest);
 
     this.handleEvents();
@@ -230,7 +238,7 @@ export class Game {
     for (const e of this.race.events) {
       if (this.inMenu) continue;
       playRaceEvent(this.sound, e);
-      if (e.type === 'finish') confetti(this.particles, e.racer);
+      if (e.type === 'finish' && !e.racer.skill) confetti(this.particles, e.racer);
       if (e.type === 'over') this.resultsIn = RESULTS_DELAY;
     }
     this.race.events.length = 0;
@@ -249,7 +257,7 @@ export class Game {
       drawTrackPicker(batch, this.levelIndex, lobby.laps, lobby.hasTouch, clock);
     } else {
       if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
-      drawHud(batch, race, clock);
+      drawHud(batch, race, lobby.hasTouch, clock);
       if (this.mode === 'race' && lobby.hasTouch && !this.paused) drawButton(batch, PAUSE);
       if (this.mode === 'results') drawResults(batch, race, lobby.hasTouch, clock);
       if (this.paused) drawPause(batch, this.pauseReason, lobby.hasTouch);
