@@ -14,6 +14,8 @@ import { confetti, raceEffects } from '../scene/effects';
 import { Particles } from '../scene/particles';
 import { drawTouchDrive } from '../scene/touch-view';
 import { drawWorld } from '../scene/world';
+import { StatsStore } from '../stats/stats-store';
+import { addRace, type Milestone } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
 import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
@@ -56,6 +58,8 @@ export class Game {
   private aiDrivers: (AiDriver | null)[] = [];
   private touchDriver = new HeadingDriver();
   private sound = new Sound();
+  private stats = new StatsStore();
+  private milestone: Milestone = null;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.input = new Input(canvas);
@@ -177,10 +181,8 @@ export class Game {
         if (inside(PICKER_BACK, p)) this.mode = 'lobby';
         if (inside(PICKER_LAPS, p)) this.lobby.nextLapChoice();
         const track = trackAt(p);
-        if (track >= 0) {
-          if (track !== this.levelIndex) this.pickLevel(track);
-          this.newRace();
-        }
+        if (track === this.levelIndex) this.newRace();
+        else if (track >= 0) this.pickLevel(track);
         break;
       }
       case 'race':
@@ -239,9 +241,19 @@ export class Game {
       if (this.inMenu) continue;
       playRaceEvent(this.sound, e);
       if (e.type === 'finish' && !e.racer.skill) confetti(this.particles, e.racer);
-      if (e.type === 'over') this.resultsIn = RESULTS_DELAY;
+      if (e.type === 'over') {
+        this.resultsIn = RESULTS_DELAY;
+        this.recordRace();
+      }
     }
     this.race.events.length = 0;
+  }
+
+  private recordRace(): void {
+    const { name } = this.level.track.level;
+    const { stats, milestone } = addRace(this.stats.get(name), this.race);
+    this.stats.set(name, stats);
+    this.milestone = milestone;
   }
 
   private draw(): void {
@@ -254,12 +266,12 @@ export class Game {
       const { players, laps } = lobby;
       drawLobby(batch, { players, laps, pads: this.input.padCount(), muted: this.sound.muted }, clock);
     } else if (this.mode === 'tracks') {
-      drawTrackPicker(batch, this.levelIndex, lobby.laps, lobby.hasTouch, clock);
+      drawTrackPicker(batch, this.levelIndex, lobby.laps, this.stats.get(LEVELS[this.levelIndex].name), lobby.hasTouch, clock);
     } else {
       if (this.mode === 'race' && lobby.hasTouch) this.drawTouch();
       drawHud(batch, race, lobby.hasTouch, clock);
       if (this.mode === 'race' && lobby.hasTouch && !this.paused) drawButton(batch, PAUSE);
-      if (this.mode === 'results') drawResults(batch, race, lobby.hasTouch, clock);
+      if (this.mode === 'results') drawResults(batch, race, this.milestone, lobby.hasTouch, clock);
       if (this.paused) drawPause(batch, this.pauseReason, lobby.hasTouch);
     }
     renderer.present();

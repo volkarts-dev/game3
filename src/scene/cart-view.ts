@@ -4,7 +4,7 @@ import type { Cart } from '../race/cart';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { INK } from '../ui/theme';
 
-const ANGLE_STEPS = 32;
+const ANGLE_STEPS = 64;
 
 /** A cart is a stack of flat slices, each one pixel higher than the last. */
 export function drawCartStack(r: SpriteBatch, player: number, x: number, y: number, angle: number, scale: number): void {

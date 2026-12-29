@@ -11,6 +11,9 @@ Every race has four carts: computer drivers with different skills (Zoe the pro, 
 | Numpad | 8 | 5 | 4 / 6 |
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
+The track picker shows statistics for the selected track: length, lap record, best player lap, races and wins.
+They are stored in the browser, so every device has its own.
+
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
 
@@ -43,6 +46,7 @@ lap gates and tests pick it up. All art and sound is generated in code.
 | `src/render` | WebGL: shaders, sprite batch and the scaled frame |
 | `src/scene` | Carts, particles and guide arrows on the track |
 | `src/ui` | HUD and menu screens |
+| `src/stats` | Lap records, races and wins per track, kept in the browser |
 | `src/audio` | Synthesised sound |
 | `src/core` | World size, small maths helpers and the seeded random generator |
 

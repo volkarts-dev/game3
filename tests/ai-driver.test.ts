@@ -8,7 +8,7 @@ import { LEVELS } from '../src/track/levels';
 import { distanceAt } from '../src/track/query';
 import { autopilot, run } from './helpers';
 
-const LAPS = 3;
+const LAPS = 5;
 
 function raceOf(track: ReturnType<typeof buildTrack>, skills: Skill[], seed: number) {
   const race = createRace(track, skills.map((_, i) => i), LAPS, skills);
@@ -52,15 +52,25 @@ describe('ending a race with computer drivers', () => {
 describe.each(LEVELS.map((level) => ({ name: level.name, level })))('computer drivers on $name', ({ level }) => {
   const track = buildTrack(level);
 
-  it('are clearly faster the better they are', () => {
-    const [pro, club, rookie] = [PRO, CLUB, ROOKIE].map((s) => {
-      const { race, finished } = raceOf(track, [s], 5);
+  it('are faster the better they are', () => {
+    // Averaged over a few races, because each has its own mistakes.
+    const seeds = [5, 60, 700, 8000];
+    const [pro, club, rookie] = [PRO, CLUB, ROOKIE].map((s) => seeds.reduce((sum, seed) => {
+      const { race, finished } = raceOf(track, [s], seed);
       expect(finished).toBe(true);
       expect(race.events.some((e) => e.type === 'rescue'), s.level).toBe(false);
-      return race.racers[0].finishTime!;
-    });
-    expect(club).toBeGreaterThan(pro * 1.04);
-    expect(rookie).toBeGreaterThan(club * 1.06);
+      return sum + race.racers[0].finishTime! / seeds.length;
+    }, 0));
+    expect(club).toBeGreaterThan(pro * 1.01);
+    expect(rookie).toBeGreaterThan(club * 1.01);
+  });
+
+  it('finish at most ten seconds apart', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { race } = raceOf(track, [PRO, CLUB, ROOKIE], seed * 131);
+      const times = race.racers.map((r) => r.finishTime!);
+      expect(Math.max(...times) - Math.min(...times), `seed ${seed * 131}`).toBeLessThanOrEqual(10);
+    }
   });
 
   it('all make a mistake now and then, the pro least often', () => {

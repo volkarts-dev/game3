@@ -1,11 +1,12 @@
 import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_W } from '../core/world';
+import { racerName } from '../race/names';
 import { currentLap } from '../race/laps';
 import { timeLeft, waitingForPlayers } from '../race/standings';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawGuideBubble, needsHelp } from '../scene/guidance-view';
-import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES, racerName } from './theme';
+import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
 
 /** Room on the right for the pause button on touch screens. */
 const PAUSE_ROOM = 64;

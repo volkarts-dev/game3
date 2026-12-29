@@ -1,16 +1,19 @@
 import { BOUNDS, WORLD_H, WORLD_W } from '../core/world';
 import { drawButton, inside, PICKER_BACK, PICKER_LAPS, type Spot } from './buttons';
 import type { SpriteBatch } from '../render/sprite-batch';
+import type { TrackStats } from '../stats/track-stats';
 import { buildCentreline } from '../track/centreline';
 import { LEVELS } from '../track/levels';
+import { drawStatsPanel } from './stats-panel';
 import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
 
 const MAP_SCALE = 0.2;
 export const MAP_COLUMNS = 4;
 
+const LINES = LEVELS.map(buildCentreline);
+
 /** Dots for the small track maps, relative to the map's corner. */
-const MAPS = LEVELS.map((level) => {
-  const { samples, step } = buildCentreline(level);
+const MAPS = LINES.map(({ samples, step }) => {
   const every = Math.max(1, Math.round(11 / step));
   return samples.filter((_, i) => i % every === 0)
     .map((p) => [Math.round(p.x * MAP_SCALE), Math.round((p.y - BOUNDS.y0) * MAP_SCALE)]);
@@ -30,7 +33,7 @@ function card(i: number) {
 /** Index of the track card at a point, or -1. */
 export const trackAt = (p: Spot) => LEVELS.findIndex((_, i) => inside(card(i), p));
 
-export function drawTrackPicker(r: SpriteBatch, selected: number, laps: number, touch: boolean, time: number): void {
+export function drawTrackPicker(r: SpriteBatch, selected: number, laps: number, stats: TrackStats, touch: boolean, time: number): void {
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
   r.text('PICK A TRACK', WORLD_W / 2, 22, GOLD, 4, 'center', [120, 40, 40]);
   MAPS.forEach((dots, i) => {
@@ -48,13 +51,14 @@ export function drawTrackPicker(r: SpriteBatch, selected: number, laps: number, 
     if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
     r.text(LEVELS[i].name, x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
   });
+  drawStatsPanel(r, 25, 298, LINES[selected].length, stats);
   const lapText = `${laps} LAP${laps > 1 ? 'S' : ''}`;
   if (touch) {
     drawButton(r, PICKER_BACK);
     drawButton(r, PICKER_LAPS, lapText);
-    r.text('TAP A TRACK TO RACE', WORLD_W / 2, 314, GOLD, 2, 'center', INK);
+    r.text('TAP TO SELECT, TAP AGAIN TO RACE', WORLD_W / 2, 338, GOLD, 2, 'center', INK);
     return;
   }
-  r.text(lapText, WORLD_W / 2, 304, PAPER, 1, 'center');
-  r.text('STEER: CHOOSE   ENTER / START / PAD A: RACE!   ESC / PAD B: BACK', WORLD_W / 2, 322, GOLD, 1, 'center', INK);
+  r.text(lapText, 615, 32, PAPER, 2, 'right');
+  r.text('STEER: CHOOSE   ENTER / START / PAD A: RACE!   ESC / PAD B: BACK', WORLD_W / 2, 341, GOLD, 1, 'center', INK);
 }

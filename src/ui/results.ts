@@ -1,13 +1,15 @@
 import { PLAYER_COLORS } from '../art/palette';
 import { WORLD_H, WORLD_W } from '../core/world';
+import { racerName } from '../race/names';
 import { standings } from '../race/standings';
 import type { Race } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawCartStack } from '../scene/cart-view';
+import type { Milestone } from '../stats/track-stats';
 import { AGAIN, drawButton, TRACKS } from './buttons';
-import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES, racerName } from './theme';
+import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, PLACES } from './theme';
 
-export function drawResults(r: SpriteBatch, race: Race, touch: boolean, time: number): void {
+export function drawResults(r: SpriteBatch, race: Race, milestone: Milestone, touch: boolean, time: number): void {
   const list = standings(race);
   const h = 78 + list.length * 24;
   const y = Math.round((WORLD_H - h) / 2) + 10;
@@ -29,6 +31,9 @@ export function drawResults(r: SpriteBatch, race: Race, touch: boolean, time: nu
       r.text(`BEST LAP ${formatTime(racer.bestLap)}`, 492, top + 7, racer.bestLap === best ? GOLD : DIM, 1, 'right');
     }
   });
+  if (milestone) {
+    r.text(milestone === 'record' ? 'NEW LAP RECORD!' : 'NEW PLAYER BEST LAP!', WORLD_W / 2, y + h - 30, GOLD, 1, 'center');
+  }
   if (touch) {
     drawButton(r, AGAIN);
     drawButton(r, TRACKS);

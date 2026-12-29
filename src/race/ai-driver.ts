@@ -5,14 +5,15 @@ import { IDLE, type Controls } from './controls';
 import { HeadingDriver } from './steer-towards';
 import type { Race, Racer, Skill } from './types';
 
+// Tuned so that after five laps on any track the last of them is at most ten seconds behind the first.
 export const PRO: Skill = {
-  driver: 'ZOE', level: 'PRO', topSpeed: 0.97, cornering: 430, racingLine: 0.85, wander: 0, reaction: 0.12, slipEvery: 22,
+  driver: 'ZOE', level: 'PRO', topSpeed: 0.93, cornering: 370, racingLine: 0.6, wander: 0, reaction: 0.12, slipEvery: 22,
 };
 export const CLUB: Skill = {
-  driver: 'MAX', level: 'CLUB', topSpeed: 0.88, cornering: 300, racingLine: 0.45, wander: 4, reaction: 0.3, slipEvery: 14,
+  driver: 'MAX', level: 'CLUB', topSpeed: 0.905, cornering: 338, racingLine: 0.45, wander: 4, reaction: 0.3, slipEvery: 14,
 };
 export const ROOKIE: Skill = {
-  driver: 'BOB', level: 'ROOKIE', topSpeed: 0.76, cornering: 215, racingLine: 0, wander: 9, reaction: 0.6, slipEvery: 7,
+  driver: 'BOB', level: 'ROOKIE', topSpeed: 0.875, cornering: 312, racingLine: 0.25, wander: 6, reaction: 0.45, slipEvery: 10,
 };
 
 /** The computer drivers that fill up a grid with this many free places: always as mixed as possible. */
