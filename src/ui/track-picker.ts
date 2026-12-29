@@ -46,6 +46,12 @@ export interface PickerState {
   touch: boolean;
 }
 
+/** A line of this length across the track, whichever way the track runs there. */
+function startLine(r: SpriteBatch, { tx, ty }: { tx: number; ty: number }, x: number, y: number, length: number): void {
+  const reach = length / 2 - 1;
+  for (let d = -reach; d <= reach; d++) r.rect(x + Math.round(-ty * d) - 1, y + Math.round(tx * d) - 1, 2, 2, ALERT);
+}
+
 export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number): void {
   const { track: selected, onDifficulty, difficulty, laps, stats, touch } = state;
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
@@ -60,7 +66,7 @@ export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number
     for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2 - 1, oy + dy - thick / 2 - 1, thick + 2, thick + 2, INK);
     for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2, oy + dy - thick / 2, thick, thick, on ? PAPER : DIM);
     const lead = dots[Math.floor((time * 12) % dots.length)];
-    r.rect(ox + dots[0][0] - 1, oy + dots[0][1] - thick / 2 - 1, 2, thick + 2, ALERT);
+    startLine(r, LINES[i].samples[0], ox + dots[0][0], oy + dots[0][1], thick + 2);
     if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
     r.text(LEVELS[i].name, x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
   });
