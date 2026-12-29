@@ -1,4 +1,4 @@
-import { PLAYER_COLORS } from '../art/palette';
+import { PLAYER_COLORS, type RGB } from '../art/palette';
 import type { Cart } from '../race/cart';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
@@ -10,7 +10,8 @@ const jitter = (n: number) => (Math.random() - 0.5) * n;
 
 /** Add this frame's smoke, dust, sparks and water. New skid marks go into the batch. */
 export function raceEffects(r: SpriteBatch, particles: Particles, race: Race, dt: number, time: number): void {
-  for (const { cart } of race.racers) {
+  for (const { cart, launch } of race.racers) {
+    if (launch.push > 0 && race.time > 0) flames(particles, cart, dt);
     tyreMarks(r, particles, cart, dt);
     sparks(particles, cart);
   }
@@ -33,6 +34,19 @@ function tyreMarks(r: SpriteBatch, particles: Particles, cart: Cart, dt: number)
         color: cart.grass ? [150, 118, 72] : [214, 216, 224], alpha: 0.45, life: 0.35 + Math.random() * 0.3, size: 0.8,
       });
     }
+  }
+}
+
+/** Fire from the back of a cart with a kick start. */
+function flames(particles: Particles, cart: Cart, dt: number): void {
+  const c = Math.cos(cart.angle);
+  const s = Math.sin(cart.angle);
+  for (let i = 0; i < dt * 240; i++) {
+    const back = 60 + Math.random() * 90;
+    particles.spawn({
+      x: cart.x - c * 11 + jitter(6), y: cart.y - s * 11 + jitter(6), vx: -c * back + jitter(50), vy: -s * back + jitter(50),
+      color: [[255, 240, 150], [255, 170, 50], [240, 80, 40]][i % 3] as RGB, size: 0.9, alpha: 0.95, life: 0.2 + Math.random() * 0.25,
+    });
   }
 }
 

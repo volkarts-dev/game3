@@ -17,7 +17,7 @@ export function drawTopTen(r: SpriteBatch, x: number, y: number, w: number, h: n
     if (i % 2 === 0) r.rect(x + 4, line - 5, w - 8, ROW - 1, INK, 0.5);
     r.text(`${i + 1}`, x + 22, line, i === 0 && entry ? GOLD : DIM, 1, 'right');
     r.text(entry?.name ?? '---', x + 36, line, color);
-    if (entry?.computer) drawAiBadge(r, x + 58, line - 2);
+    if (entry?.computer) drawAiBadge(r, x + 57, line);
     r.text(entry ? formatTime(entry.time) : '--', x + w - 12, line, color, 1, 'right');
   }
 }

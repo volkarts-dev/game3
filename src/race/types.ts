@@ -1,5 +1,6 @@
 import type { Track } from '../track/types';
 import type { Cart } from './cart';
+import type { Launch } from './kick-start';
 
 export type Guidance = 'ok' | 'wrong-way' | 'missed-gate';
 
@@ -29,6 +30,7 @@ export interface Racer {
   /** Set for computer drivers, null for people. */
   skill: Skill | null;
   cart: Cart;
+  launch: Launch;
   /** Gates passed in order since the start. Gate 0 is the start line. */
   gates: number;
   guidance: Guidance;
@@ -47,6 +49,8 @@ export interface Racer {
 export type RaceEvent =
   | { type: 'light'; left: number }
   | { type: 'go' }
+  | { type: 'kick'; racer: Racer }
+  | { type: 'early'; racer: Racer }
   | { type: 'lap'; racer: Racer; final: boolean }
   | { type: 'finish'; racer: Racer }
   | { type: 'wrong-way'; racer: Racer }

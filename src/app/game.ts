@@ -247,13 +247,16 @@ export class Game {
   }
 
   private controls(): Controls[] {
-    // Holding a pedal or the thumb during the countdown must not count as being stuck.
-    if (this.race.time < 0) return this.race.racers.map(() => IDLE);
     return this.race.racers.map((r, i) => {
       const ai = this.aiDrivers[i];
       if (ai) return ai.controls(this.race, r, STEP);
       const device = this.lobby.players[r.player];
-      if (device === TOUCH) return this.touchDriver.controls(r.cart, this.input.touch.heading, STEP);
+      if (device === TOUCH) {
+        const { heading } = this.input.touch;
+        // During the countdown only the moment of accelerating matters, and the cart is not stuck.
+        if (this.race.time < 0) return { ...IDLE, throttle: heading?.power ?? 0 };
+        return this.touchDriver.controls(r.cart, heading, STEP);
+      }
       return this.input.read(device);
     });
   }

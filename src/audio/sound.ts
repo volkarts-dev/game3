@@ -139,6 +139,22 @@ export class Sound {
     osc.stop(t + length);
   }
 
+  /** A motor racing up. */
+  kick(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, t);
+    osc.frequency.exponentialRampToValueAtTime(1100, t + 0.35);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(gain).connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.5);
+  }
+
   /** A step in a menu. */
   tick(): void {
     this.beep(620, 0.04, 0, 0.08);

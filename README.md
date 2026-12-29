@@ -22,6 +22,8 @@ the letter, left and right move between the boxes. On a gamepad use the d-pad or
 go back. On OK, A or up accepts the name, and B or down cancels. A player who has the keyboard alone can just type
 the name and press Enter. A name lasts while the players go on to the next race, and is forgotten on the join screen.
 
+Accelerate exactly on GO for a kick start. The first press after the last red light counts, so hammering does not help.
+
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
 
