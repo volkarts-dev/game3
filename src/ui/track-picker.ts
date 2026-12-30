@@ -1,4 +1,5 @@
-import { BOUNDS, WORLD_H, WORLD_W } from '../core/world';
+import type { RGB } from '../art/palette';
+import { WORLD_H, WORLD_W } from '../core/world';
 import { drawButton, inside, PICKER_BACK, PICKER_LAPS, type Spot } from './buttons';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { trackName } from '../style';
@@ -7,21 +8,16 @@ import { buildCentreline } from '../track/centreline';
 import { LEVELS } from '../track/levels';
 import { drawDifficultyBar, drawDifficultyButton } from './difficulty-bar';
 import { drawStatsPanel } from './stats-panel';
+import { buildTrackMap, type Run } from './track-map';
 import { drawTopTen } from './top-ten';
 import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER, SELECTED } from './theme';
 import { drawHeading, drawMenuTrim } from './title';
 
-const MAP_SCALE = 0.16;
 export const MAP_COLUMNS = 4;
 
 const LINES = LEVELS.map(buildCentreline);
 
-/** Dots for the small track maps, relative to the map's corner. */
-const MAPS = LINES.map(({ samples, step }) => {
-  const every = Math.max(1, Math.round(11 / step));
-  return samples.filter((_, i) => i % every === 0)
-    .map((p) => [Math.round(p.x * MAP_SCALE), Math.round((p.y - BOUNDS.y0) * MAP_SCALE)]);
-});
+const MAPS = LINES.map((line, i) => buildTrackMap(line, LEVELS[i]));
 
 const CARD_W = 108;
 const CARD_H = 100;
@@ -48,28 +44,22 @@ export interface PickerState {
   touch: boolean;
 }
 
-/** A line of this length across the track, whichever way the track runs there. */
-function startLine(r: SpriteBatch, { tx, ty }: { tx: number; ty: number }, x: number, y: number, length: number): void {
-  const reach = length / 2 - 1;
-  for (let d = -reach; d <= reach; d++) r.rect(x + Math.round(-ty * d) - 1, y + Math.round(tx * d) - 1, 2, 2, ALERT);
-}
-
 export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number): void {
   const { track: selected, onDifficulty, difficulty, laps, stats, touch } = state;
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
   drawMenuTrim(r);
-  MAPS.forEach((dots, i) => {
+  MAPS.forEach((map, i) => {
     const { x, y, w, h } = card(i);
     const on = i === selected;
     r.rect(x - 2, y - 2, w + 4, h + 4, on ? (onDifficulty ? DIM : blink(time, 0.9) ? GOLD : PAPER) : INK);
     r.rect(x, y, w, h, on ? SELECTED : PANEL);
     const ox = x + 3;
     const oy = y + 18;
-    const thick = Math.round(LEVELS[i].halfWidth * 2 * MAP_SCALE) - 2;
-    for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2 - 1, oy + dy - thick / 2 - 1, thick + 2, thick + 2, INK);
-    for (const [dx, dy] of dots) r.rect(ox + dx - thick / 2, oy + dy - thick / 2, thick, thick, on ? PAPER : DIM);
-    const lead = dots[Math.floor((time * 12) % dots.length)];
-    startLine(r, LINES[i].samples[0], ox + dots[0][0], oy + dots[0][1], thick + 2);
+    const paint = (runs: Run[], color: RGB) => { for (const [dx, dy, rw, rh] of runs) r.rect(ox + dx, oy + dy, rw, rh, color); };
+    paint(map.outline, INK);
+    paint(map.road, on ? PAPER : DIM);
+    paint(map.start, ALERT);
+    const lead = map.lap[Math.floor((time * 12) % map.lap.length)];
     if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
     r.text(trackName(LEVELS[i]), x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
   });
