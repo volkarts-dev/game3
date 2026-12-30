@@ -5,12 +5,12 @@ import { standings } from '../race/standings';
 import type { Race } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawCartStack } from '../scene/cart-view';
-import type { Milestone } from '../stats/track-stats';
 import { AGAIN, drawButton, TRACKS } from './buttons';
 import { blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, place } from './theme';
 
 export interface ResultsState {
-  milestone: Milestone;
+  /** A player drove the best lap so far on this track. */
+  newBest: boolean;
   touch: boolean;
   /** Leave room for the name cards below. */
   cards: boolean;
@@ -21,7 +21,7 @@ export interface ResultsState {
 /** Where the name cards go below the results. */
 export const CARDS_TOP = 236;
 
-export function drawResults(r: SpriteBatch, race: Race, { milestone, touch, cards, waiting }: ResultsState, time: number): void {
+export function drawResults(r: SpriteBatch, race: Race, { newBest, touch, cards, waiting }: ResultsState, time: number): void {
   const list = standings(race);
   const h = 78 + list.length * 24;
   const y = cards ? 34 : Math.round((WORLD_H - h) / 2) + 10;
@@ -43,9 +43,7 @@ export function drawResults(r: SpriteBatch, race: Race, { milestone, touch, card
       r.text(`BEST LAP ${formatTime(racer.bestLap)}`, 492, top + 7, racer.bestLap === best ? GOLD : DIM, 1, 'right');
     }
   });
-  if (milestone) {
-    r.text(milestone === 'record' ? 'NEW LAP RECORD!' : 'NEW PLAYER BEST LAP!', WORLD_W / 2, y + h - 30, GOLD, 1, 'center');
-  }
+  if (newBest) r.text('NEW PLAYER BEST!', WORLD_W / 2, y + h - 30, GOLD, 1, 'center');
   if (waiting) {
     if (blink(time, 1)) r.text('TOP TEN! ENTER YOUR NAME', WORLD_W / 2, 214, GOLD, 2, 'center', INK);
   } else if (touch) {

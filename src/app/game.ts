@@ -18,7 +18,7 @@ import { drawTouchDrive } from '../scene/touch-view';
 import { drawWorld } from '../scene/world';
 import { StatsStore } from '../stats/stats-store';
 import { racerName } from '../race/names';
-import { addRace, NO_STATS, renameEntry, topTenRacers, type Milestone, type NewEntry } from '../stats/track-stats';
+import { addRace, NO_STATS, renameEntry, topTenRacers, type NewEntry } from '../stats/track-stats';
 import { LEVELS } from '../track/levels';
 import { AGAIN, drawButton, inside, PAUSE, PICKER_BACK, PICKER_DIFFICULTY, PICKER_LAPS, QUIT, RESUME, TRACKS, type Spot } from '../ui/buttons';
 import { drawHud } from '../ui/hud';
@@ -69,7 +69,7 @@ export class Game {
   /** Statistics of the track from before the race. */
   private statsBefore = NO_STATS;
   private topTen = new Set<Racer>();
-  private milestone: Milestone = null;
+  private newBest = false;
   /** Players who entered the top ten in the last race. */
   private entered: NewEntry[] = [];
   private nameEntry = new NameEntry(
@@ -302,9 +302,9 @@ export class Game {
   }
 
   private recordRace(): void {
-    const { stats, milestone, entered } = addRace(this.statsBefore, this.race);
+    const { stats, newBest, entered } = addRace(this.statsBefore, this.race);
     this.stats.set(this.level.track.level.name, stats);
-    this.milestone = milestone;
+    this.newBest = newBest;
     this.entered = entered;
   }
 
@@ -379,7 +379,7 @@ export class Game {
     const waiting = this.enteringNames;
     // On a touch screen, the buttons need the room of the cards afterwards.
     const cards = entered.length > 0 && (waiting || !lobby.hasTouch);
-    drawResults(batch, race, { milestone: this.milestone, touch: lobby.hasTouch, cards, waiting }, clock);
+    drawResults(batch, race, { newBest: this.newBest, touch: lobby.hasTouch, cards, waiting }, clock);
     if (cards) drawNameCards(batch, entered, CARDS_TOP, clock);
   }
 

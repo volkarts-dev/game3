@@ -12,9 +12,9 @@ There are five difficulties, from beginner to expert, where Zoe makes no mistake
 | Numpad | 8 | 5 | 4 / 6 |
 | Gamepad | RT or A | LT, B or X | Left stick or d-pad |
 
-The track picker shows statistics for the selected track: length, lap record, best player lap, races, wins and the
-ten best laps by players. Computer drivers only count for the lap record, marked AI. During a race, a player's best
-lap that is a top ten time is highlighted.
+The track picker shows statistics for the selected track: length, best player lap, races, wins and the ten best laps by
+players. Computer drivers do not count for any of them. During a race, a player's best lap that is a top ten time is
+highlighted.
 They are stored in the browser, so every device has its own.
 
 Players who enter the top ten put in a three-letter name on the end screen, all at the same time. Up and down change
@@ -25,7 +25,7 @@ the name and press Enter. A name lasts while the players go on to the next race,
 Accelerate exactly on GO for a kick start. The first press after the last red light counts, so hammering does not help.
 
 Add `?style=police` to the address for the police style: patrol cars with flashing roof lights, city streets
-with road blocks, and menus to match. Driving, track shapes, menus and lap records are the same in both styles.
+with road blocks, and menus to match. Driving, track shapes, menus and best laps are the same in both styles.
 
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
@@ -63,7 +63,7 @@ lap gates and tests pick it up. All art and sound is generated in code.
 | `src/scene` | Carts, particles and guide arrows on the track |
 | `src/ui` | HUD and menu screens |
 | `src/names` | Three-letter name entry for keys, gamepads and touch |
-| `src/stats` | Lap records, races and wins per track, kept in the browser |
+| `src/stats` | Best laps, races and wins per track, kept in the browser |
 | `src/audio` | Synthesised sound |
 | `src/core` | World size, small maths helpers and the seeded random generator |
 
