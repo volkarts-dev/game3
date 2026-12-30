@@ -3,13 +3,7 @@ import type { Race } from '../race/types';
 
 export const TOP = 10;
 
-/** One line of the top ten. */
-export interface LapEntry {
-  time: number;
-  name: string;
-  /** Set for computer drivers. */
-  computer?: boolean;
-}
+export interface LapEntry { time: number; name: string }
 
 /** What is remembered about one track. */
 export interface TrackStats {
@@ -17,11 +11,13 @@ export interface TrackStats {
   races: number;
   /** How many of them a person won. */
   playerWins: number;
-  /** The best laps, fastest first: one per person and race, and only the best ever of each computer driver. */
+  /** The best laps by people, fastest first, one per person and race. */
   top: LapEntry[];
+  /** Fastest lap by a computer driver. It only counts for the lap record. */
+  computerBest: LapEntry | null;
 }
 
-export const NO_STATS: TrackStats = { races: 0, playerWins: 0, top: [] };
+export const NO_STATS: TrackStats = { races: 0, playerWins: 0, top: [], computerBest: null };
 
 export type Milestone = 'record' | 'player-best' | null;
 
@@ -35,35 +31,39 @@ export interface NewEntry {
 
 export interface Recorded { stats: TrackStats; milestone: Milestone; entered: NewEntry[] }
 
-/** Fastest lap by a person. The computer drivers take three places at most, so it is always in the list. */
-export const playerBest = (stats: TrackStats) => stats.top.find((e) => !e.computer) ?? null;
+/** Fastest lap by anyone, and whether a computer driver holds it. */
+export function lapRecord({ top, computerBest }: TrackStats): (LapEntry & { computer: boolean }) | null {
+  const [best] = top;
+  if (computerBest && (!best || computerBest.time <= best.time)) return { ...computerBest, computer: true };
+  return best ? { ...best, computer: false } : null;
+}
 
-/** The top ten together with the best laps of a race, and which of those made it. */
+const fastest = (entries: LapEntry[]) => [...entries].sort((a, b) => a.time - b.time);
+
+/** The best laps of a race so far, by people or by the computer. */
+const lapsOf = (race: Race, computer: boolean) => (
+  race.racers.filter((r) => r.bestLap !== null && (r.skill !== null) === computer)
+    .map((racer) => ({ racer, entry: { time: racer.bestLap!, name: racerName(racer) } }))
+);
+
+/** The top ten together with the people in a race, and which of their laps made it. */
 function rankLaps(stats: TrackStats, race: Race) {
-  const laps = race.racers.filter((r) => r.bestLap !== null).map((racer) => {
-    const entry: LapEntry = { time: racer.bestLap!, name: racerName(racer) };
-    if (racer.skill) entry.computer = true;
-    return { racer, entry };
-  });
-  const top = [...stats.top, ...laps.map((l) => l.entry)]
-    .sort((a, b) => a.time - b.time)
-    .filter((e, i, all) => !e.computer || all.findIndex((o) => o.computer && o.name === e.name) === i)
-    .slice(0, TOP);
+  const laps = lapsOf(race, false);
+  const top = fastest([...stats.top, ...laps.map((l) => l.entry)]).slice(0, TOP);
   return { top, made: laps.filter((l) => top.includes(l.entry)) };
 }
 
-/** The racers whose best lap so far is a top ten time. */
+/** The people whose best lap so far is a top ten time. */
 export const topTenRacers = (stats: TrackStats, race: Race) => new Set(rankLaps(stats, race).made.map((l) => l.racer));
 
-/** Add a finished race. Also says which people entered the top ten, and whether one set a new best lap. */
+/** Add a finished race. Also says who entered the top ten, and whether a person set a new best lap. */
 export function addRace(stats: TrackStats, race: Race): Recorded {
   const { top, made } = rankLaps(stats, race);
-  const entered = made.filter((l) => !l.entry.computer)
-    .map(({ racer, entry }) => ({ player: racer.player, place: top.indexOf(entry), time: entry.time }));
+  const entered = made.map(({ racer, entry }) => ({ player: racer.player, place: top.indexOf(entry), time: entry.time }));
   const won = race.racers.some((r) => !r.skill && r.place === 1 && r.finishTime !== null);
-  const next = { races: stats.races + 1, playerWins: stats.playerWins + (won ? 1 : 0), top };
-  const best = playerBest(next);
-  const milestone = !best || stats.top.includes(best) ? null : best === top[0] ? 'record' : 'player-best';
+  const [computerBest = null] = fastest([...(stats.computerBest ? [stats.computerBest] : []), ...lapsOf(race, true).map((l) => l.entry)]);
+  const next = { races: stats.races + 1, playerWins: stats.playerWins + (won ? 1 : 0), top, computerBest };
+  const milestone = !entered.some((e) => e.place === 0) ? null : lapRecord(next)!.computer ? 'player-best' : 'record';
   return { stats: next, milestone, entered };
 }
 
@@ -72,23 +72,34 @@ export function renameEntry(stats: TrackStats, place: number, name: string): Tra
   return { ...stats, top: stats.top.map((e, i) => (i === place ? { ...e, name } : e)) };
 }
 
-/** How statistics were saved before there was a top ten. */
+/** How statistics were saved when computer drivers were still in the top ten. */
+interface MixedStats {
+  races: number;
+  playerWins: number;
+  top: (LapEntry & { computer?: boolean })[];
+}
+
+/** How they were saved before there was a top ten. */
 interface OldStats {
   races: number;
   playerWins: number;
-  record: { time: number; name: string } | null;
+  record: LapEntry | null;
   playerBest: number | null;
   playerBestName?: string;
 }
 
-/** Statistics as they were saved, by this version or the one before. */
-export function readStats(saved: TrackStats | OldStats | undefined): TrackStats {
+/** Statistics as they were saved, by this version or an earlier one. */
+export function readStats(saved: TrackStats | MixedStats | OldStats | undefined): TrackStats {
   if (!saved) return NO_STATS;
-  if ('top' in saved) return saved;
-  const { races, playerWins, record, playerBest: best, playerBestName } = saved;
-  const top: LapEntry[] = [];
-  const isPlayers = record !== null && record.time === best;
-  if (record) top.push(isPlayers ? record : { ...record, computer: true });
-  if (best !== null && !isPlayers) top.push({ time: best, name: playerBestName ?? '???' });
-  return { races, playerWins, top };
+  if ('computerBest' in saved) return saved;
+  const { races, playerWins } = saved;
+  if ('top' in saved) {
+    const clean = ({ time, name }: LapEntry) => ({ time, name });
+    const computer = saved.top.find((e) => e.computer);
+    return { races, playerWins, top: saved.top.filter((e) => !e.computer).map(clean), computerBest: computer ? clean(computer) : null };
+  }
+  const { record, playerBest, playerBestName } = saved;
+  const isPlayers = record !== null && record.time === playerBest;
+  const top = isPlayers ? [record] : playerBest === null ? [] : [{ time: playerBest, name: playerBestName ?? '???' }];
+  return { races, playerWins, top, computerBest: isPlayers ? null : record };
 }

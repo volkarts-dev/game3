@@ -16,7 +16,7 @@ const PAUSE_ROOM = 64;
 /** Until this many seconds into the race, the display says how the start went. */
 const NEWS = 1.4;
 
-/** `topTen` has the racers whose best lap is a top ten time. */
+/** `topTen` has the people whose best lap is a top ten time. */
 export function drawHud(r: SpriteBatch, race: Race, topTen: Set<Racer>, touch: boolean, time: number): void {
   const width = (WORLD_W - (touch ? PAUSE_ROOM : 0)) / race.racers.length;
   r.rect(0, 0, WORLD_W, 28, INK);
