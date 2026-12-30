@@ -1,5 +1,6 @@
 import type { Atlas } from '../art/atlas';
 import { WORLD_H, WORLD_W } from '../core/world';
+import { STYLE } from '../style';
 import { createProgram, createTarget, createTexture, type Target } from './gl';
 import { QUAD_VERT, SCREEN_FRAG, WORLD_FRAG } from './shaders';
 import { SpriteBatch } from './sprite-batch';
@@ -94,6 +95,7 @@ export class Renderer {
     gl.uniform1i(this.uniform(p, 'ground'), 0);
     gl.uniform1i(this.uniform(p, 'skids'), 1);
     gl.uniform1f(this.uniform(p, 'time'), time);
+    gl.uniform1f(this.uniform(p, 'searchlight'), STYLE.police ? 1 : 0);
     gl.uniform1f(this.uniform(p, 'flip'), 1);
     this.bind(1, this.skids.texture);
     this.bind(0, this.ground);
@@ -117,7 +119,8 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.viewport(0, 0, w, h);
-    gl.clearColor(0.08, 0.094, 0.06, 1);
+    const [red, green, blue] = STYLE.background;
+    gl.clearColor(red / 255, green / 255, blue / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.viewport(x, y, vw, vh);
     const p = this.screen;

@@ -35,7 +35,7 @@ export function drawResults(r: SpriteBatch, race: Race, { milestone, touch, card
     r.rect(140, top, 360, 20, PANEL);
     r.rect(140, top, 4, 20, PLAYER_COLORS[racer.player].main);
     r.text(place(i), 152, top + 7, i === 0 ? GOLD : PAPER);
-    drawCartStack(r, racer.player, 196, top + 13, 0, 1);
+    drawCartStack(r, racer.player, 196, top + 13, 0, 1, time);
     r.text(racerName(racer), 216, top + 7, PAPER);
     if (racer.skill) r.text(racer.skill.level, 342, top + 7, DIM);
     r.text(racer.finishTime === null ? (racer.skill ? 'STILL RACING' : 'NOT FINISHED') : formatTime(racer.finishTime), 246, top + 7, PAPER);

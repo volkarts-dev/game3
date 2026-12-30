@@ -6,6 +6,7 @@ import type { SpriteBatch } from '../render/sprite-batch';
 import { fillGrid } from '../race/difficulty';
 import { drawCartStack } from '../scene/cart-view';
 import { blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
+import { drawGameTitle, drawMenuTrim } from './title';
 
 export interface LobbyState {
   /** Input device per player slot. */
@@ -21,7 +22,8 @@ const ROW_LEFT = (WORLD_W - CELL * 5) / 2;
 
 export function drawLobby(r: SpriteBatch, { players, laps, pads, muted }: LobbyState, time: number): void {
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.62);
-  r.text('BACKYARD RC', WORLD_W / 2, 26 + Math.round(Math.sin(time * 2) * 2), GOLD, 6, 'center', [120, 40, 40]);
+  drawMenuTrim(r);
+  drawGameTitle(r, 26, time);
 
   playerCards(r, players, time);
   keyCaps(r, players);
@@ -47,7 +49,7 @@ function playerCards(r: SpriteBatch, players: string[], time: number): void {
     r.rect(x, 100, w, 104, PANEL);
     r.text(`P${i + 1}`, x + 6, 106, device ? color.light : DIM);
     if (device) {
-      drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3);
+      drawCartStack(r, i, x + w / 2, 152, time * 1.2 + i, 3, time);
       r.text(deviceLabel(device), x + w / 2, 190, PAPER, 1, 'center');
       continue;
     }

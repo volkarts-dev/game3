@@ -5,6 +5,7 @@ import { drawButton, type Button } from './buttons';
 import { drawLetterBox } from './letter-box';
 import { drawNameCards, type NameCard } from './name-cards';
 import { formatTime, GOLD, INK, PAPER, place } from './theme';
+import { drawHeading } from './title';
 
 const LEFT = 62;
 const BOX = 90;
@@ -28,7 +29,7 @@ export function drawTouchNameScreen(r: SpriteBatch, editor: NameEditor, mine: Na
     r.text(`TOP TEN! ${result}`, WORLD_W / 2, 10, GOLD, 2, 'center');
     drawNameCards(r, others, 34, time);
   } else {
-    r.text('TOP TEN!', WORLD_W / 2, 28, GOLD, 6, 'center', [120, 40, 40]);
+    drawHeading(r, 'TOP TEN!', WORLD_W / 2, 28, 6);
     r.text(result, WORLD_W / 2, 98, PAPER, 3, 'center');
   }
   for (let i = 0; i < NAME_LENGTH; i++) {

@@ -6,8 +6,10 @@ import { timeLeft, waitingForPlayers } from '../race/standings';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { drawGuideBubble, needsHelp } from '../scene/guidance-view';
+import { trackName } from '../style';
 import { AI_BADGE_W, drawAiBadge } from './ai-badge';
 import { ALERT, blink, DIM, formatTime, GOLD, INK, PANEL, PAPER, place } from './theme';
+import { drawHudTrim } from './title';
 
 /** Room on the right for the pause button on touch screens. */
 const PAUSE_ROOM = 64;
@@ -18,6 +20,7 @@ const NEWS = 1.4;
 export function drawHud(r: SpriteBatch, race: Race, topTen: Set<Racer>, touch: boolean, time: number): void {
   const width = (WORLD_W - (touch ? PAUSE_ROOM : 0)) / race.racers.length;
   r.rect(0, 0, WORLD_W, 28, INK);
+  drawHudTrim(r);
   race.racers.forEach((racer, i) => racerPanel(r, race, racer, topTen.has(racer), i * width, width, time));
   for (const racer of race.racers) if (needsHelp(racer)) drawGuideBubble(r, race, racer, time);
 
@@ -66,7 +69,7 @@ function countdown(r: SpriteBatch, race: Race, touch: boolean): void {
   for (const racer of race.racers) {
     r.text(racerName(racer), racer.cart.x, racer.cart.y - 30, PLAYER_COLORS[racer.player].light, 1, 'center', INK);
   }
-  r.text(race.track.level.name, WORLD_W / 2, 150, GOLD, 2, 'center', INK);
+  r.text(trackName(race.track.level), WORLD_W / 2, 150, GOLD, 2, 'center', INK);
   const left = Math.ceil(-race.time);
   r.rect(WORLD_W / 2 - 42, 172, 84, 32, INK);
   for (let i = 0; i < 3; i++) r.rect(WORLD_W / 2 - 34 + i * 25, 179, 18, 18, i < 4 - left ? ALERT : [70, 30, 36]);

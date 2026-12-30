@@ -2,6 +2,7 @@ import { PLAYER_COLORS, type RGB } from '../art/palette';
 import type { Cart } from '../race/cart';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
+import { STYLE } from '../style';
 import type { Track } from '../track/types';
 import { GOLD, PAPER } from '../ui/theme';
 import type { Particles } from './particles';
@@ -27,11 +28,11 @@ function tyreMarks(r: SpriteBatch, particles: Particles, cart: Cart, dt: number)
   for (const side of [-5, 5]) {
     const x = cart.x - c * 6 - s * side;
     const y = cart.y - s * 6 + c * side;
-    r.rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2, cart.grass ? [92, 72, 44] : [22, 22, 28], cart.grass ? 0.12 : 0.3);
+    r.rect(Math.round(x) - 1, Math.round(y) - 1, 2, 2, cart.grass ? STYLE.ground.mark : [22, 22, 28], cart.grass ? 0.12 : 0.3);
     if (Math.random() < dt * (sliding ? 26 : 14)) {
       particles.spawn({
         x, y, vx: jitter(24) - cart.vx * 0.1, vy: jitter(24) - cart.vy * 0.1,
-        color: cart.grass ? [150, 118, 72] : [214, 216, 224], alpha: 0.45, life: 0.35 + Math.random() * 0.3, size: 0.8,
+        color: cart.grass ? STYLE.ground.dust : [214, 216, 224], alpha: 0.45, life: 0.35 + Math.random() * 0.3, size: 0.8,
       });
     }
   }

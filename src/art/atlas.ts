@@ -1,7 +1,9 @@
 import { canvas } from './canvas';
-import { cartLayer, CART_LAYERS } from './cart-layers';
+import { CART_LAYERS } from './cart-layers';
 import { GLYPH_H, GLYPH_W, GLYPHS } from './font';
 import { PLAYER_COLORS } from './palette';
+import { badge, BADGE_H, BADGE_W, roofLights } from './police/cart';
+import { STYLE } from '../style';
 
 export interface Sprite { x: number; y: number; w: number; h: number }
 
@@ -38,7 +40,7 @@ export function buildAtlas(): Atlas {
     });
   }
   for (let p = 0; p < PLAYER_COLORS.length; p++) {
-    for (let l = 0; l < CART_LAYERS; l++) add(`cart:${p}:${l}`, 22, 14, (x, y) => cartLayer(g, x, y, l, p));
+    for (let l = 0; l < CART_LAYERS; l++) add(`cart:${p}:${l}`, 22, 14, (x, y) => STYLE.cartLayer(g, x, y, l, p));
   }
   add('shadow', 22, 14, (x, y) => { g.fillStyle = '#fff'; g.fillRect(x + 1, y, 20, 14); g.fillRect(x, y + 1, 22, 12); });
   add('chevron', 9, 13, (x, y) => {
@@ -52,6 +54,10 @@ export function buildAtlas(): Atlas {
         if (i * i + j * j <= r * r + 1) g.fillRect(x + r + i, y + r + j, 1, 1);
       }
     });
+  }
+  if (STYLE.police) {
+    for (const lit of [0, 1]) add(`lights:${lit}`, 22, 14, (x, y) => roofLights(g, x, y, lit === 0));
+    add('badge', BADGE_W, BADGE_H, (x, y) => badge(g, x, y));
   }
   return { image, sprites };
 }

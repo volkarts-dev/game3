@@ -24,6 +24,9 @@ the name and press Enter. A name lasts while the players go on to the next race,
 
 Accelerate exactly on GO for a kick start. The first press after the last red light counts, so hammering does not help.
 
+Add `?style=police` to the address for the police style: patrol cars with flashing roof lights, city streets
+with road blocks, and menus to match. Driving, track shapes, menus and lap records are the same in both styles.
+
 On a phone, tap to play and drag your thumb in the direction the cart should go: the further, the faster.
 Lift it to roll out. The cart backs up by itself when you drag behind it or when it is stuck.
 
@@ -55,6 +58,7 @@ lap gates and tests pick it up. All art and sound is generated in code.
 | `src/track` | Level data, and the centreline, crossings and obstacles built from it |
 | `src/input` | Keyboard layouts and gamepads |
 | `src/art` | Pixel art made in code: carts, font, lawn and asphalt |
+| `src/style` | The styles that `?style=` can choose: colours, ground, obstacles and carts |
 | `src/render` | WebGL: shaders, sprite batch and the scaled frame |
 | `src/scene` | Carts, particles and guide arrows on the track |
 | `src/ui` | HUD and menu screens |

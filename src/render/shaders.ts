@@ -17,6 +17,7 @@ out vec4 color;
 uniform sampler2D ground;
 uniform sampler2D skids;
 uniform float time;
+uniform float searchlight;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -31,7 +32,11 @@ void main() {
   vec2 px = floor(uv * vec2(${WORLD_W}.0, ${WORLD_H}.0));
   vec2 q = px / 95.0 + vec2(time * 0.09, time * 0.03);
   float n = noise(q) * 0.65 + noise(q * 2.3) * 0.35 + (mod(px.x + px.y, 2.0) - 0.5) * 0.02;
-  color = vec4(c * (n > 0.6 ? 0.86 : 1.0), 1.0);
+  c *= n > 0.6 ? 0.86 : 1.0;
+  // A police helicopter circles over the track, with the same hard edge.
+  vec2 spot = vec2(320.0 + sin(time * 0.31) * 250.0, 194.0 + sin(time * 0.47 + 1.0) * 120.0);
+  float d = distance(px, spot) + mod(px.x + px.y, 2.0) * 3.0;
+  color = vec4(c * (1.0 + searchlight * (d < 34.0 ? 0.3 : d < 44.0 ? 0.15 : 0.0)), 1.0);
 }`;
 
 // Scales the low-res frame to any window size: hard pixels, with one smoothed screen pixel between them.

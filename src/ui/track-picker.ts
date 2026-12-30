@@ -1,13 +1,15 @@
 import { BOUNDS, WORLD_H, WORLD_W } from '../core/world';
 import { drawButton, inside, PICKER_BACK, PICKER_LAPS, type Spot } from './buttons';
 import type { SpriteBatch } from '../render/sprite-batch';
+import { trackName } from '../style';
 import type { TrackStats } from '../stats/track-stats';
 import { buildCentreline } from '../track/centreline';
 import { LEVELS } from '../track/levels';
 import { drawDifficultyBar, drawDifficultyButton } from './difficulty-bar';
 import { drawStatsPanel } from './stats-panel';
 import { drawTopTen } from './top-ten';
-import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER } from './theme';
+import { ALERT, blink, DIM, GOLD, INK, PANEL, PAPER, SELECTED } from './theme';
+import { drawHeading, drawMenuTrim } from './title';
 
 const MAP_SCALE = 0.16;
 export const MAP_COLUMNS = 4;
@@ -55,11 +57,12 @@ function startLine(r: SpriteBatch, { tx, ty }: { tx: number; ty: number }, x: nu
 export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number): void {
   const { track: selected, onDifficulty, difficulty, laps, stats, touch } = state;
   r.rect(0, 0, WORLD_W, WORLD_H, INK, 0.55);
+  drawMenuTrim(r);
   MAPS.forEach((dots, i) => {
     const { x, y, w, h } = card(i);
     const on = i === selected;
     r.rect(x - 2, y - 2, w + 4, h + 4, on ? (onDifficulty ? DIM : blink(time, 0.9) ? GOLD : PAPER) : INK);
-    r.rect(x, y, w, h, on ? [52, 96, 52] : PANEL);
+    r.rect(x, y, w, h, on ? SELECTED : PANEL);
     const ox = x + 3;
     const oy = y + 18;
     const thick = Math.round(LEVELS[i].halfWidth * 2 * MAP_SCALE) - 2;
@@ -68,20 +71,20 @@ export function drawTrackPicker(r: SpriteBatch, state: PickerState, time: number
     const lead = dots[Math.floor((time * 12) % dots.length)];
     startLine(r, LINES[i].samples[0], ox + dots[0][0], oy + dots[0][1], thick + 2);
     if (on) r.rect(ox + lead[0] - 3, oy + lead[1] - 3, 6, 6, ALERT);
-    r.text(LEVELS[i].name, x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
+    r.text(trackName(LEVELS[i]), x + w / 2, y + h - 12, on ? GOLD : PAPER, 1, 'center');
   });
   drawTopTen(r, WORLD_W - LEFT - TOP_TEN_W, 76, TOP_TEN_W, 2 * CARD_H + 14, stats.top);
   drawStatsPanel(r, LEFT, 298, LINES[selected].length, stats);
   const lapText = `${laps} LAP${laps > 1 ? 'S' : ''}`;
   if (touch) {
-    r.text('PICK A TRACK', 252, 26, GOLD, 3, 'center', [120, 40, 40]);
+    drawHeading(r, 'PICK A TRACK', 252, 26, 3);
     drawButton(r, PICKER_BACK);
     drawDifficultyButton(r, difficulty, onDifficulty);
     drawButton(r, PICKER_LAPS, lapText);
     r.text('TAP TO SELECT, TAP AGAIN TO RACE', WORLD_W / 2, 338, GOLD, 2, 'center', INK);
     return;
   }
-  r.text('PICK A TRACK', WORLD_W / 2, 10, GOLD, 4, 'center', [120, 40, 40]);
+  drawHeading(r, 'PICK A TRACK', WORLD_W / 2, 10, 4);
   drawDifficultyBar(r, difficulty, onDifficulty, time);
   r.text(lapText, 615, 49, PAPER, 2, 'right');
   r.text('STEER: CHOOSE   ENTER / START / PAD A: RACE!   ESC / PAD B: BACK', WORLD_W / 2, 341, GOLD, 1, 'center', INK);

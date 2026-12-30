@@ -1,11 +1,9 @@
-import type { RGB } from '../art/palette';
+import { STYLE } from '../style';
 
-export const INK: RGB = [18, 20, 28];
-export const PANEL: RGB = [30, 33, 46];
-export const PAPER: RGB = [244, 242, 228];
-export const DIM: RGB = [150, 156, 172];
-export const ALERT: RGB = [255, 60, 52];
-export const GOLD: RGB = [255, 210, 74];
+export const {
+  ink: INK, panel: PANEL, paper: PAPER, dim: DIM, alert: ALERT, gold: GOLD,
+  selected: SELECTED, title: TITLE, titleEdge: TITLE_EDGE,
+} = STYLE.ui;
 
 /** 1ST, 2ND and so on, counted from 0. */
 export const place = (index: number) => `${index + 1}${['ST', 'ND', 'RD'][index] ?? 'TH'}`;
