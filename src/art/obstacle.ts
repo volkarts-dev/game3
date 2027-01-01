@@ -16,10 +16,6 @@ export function obstacle(g: Ctx, { kind, x, y, r }: Obstacle): void {
     disc(g, x, y, r, '#5d6470');
     disc(g, x, y - 1, r - 1, '#7f8794');
     disc(g, x - 2, y - 3, r * 0.5, '#a6aebb');
-  } else if (kind === 'sprinkler') {
-    disc(g, x, y, r, '#2c6b78');
-    disc(g, x, y - 1, r - 1, '#46a5b0');
-    disc(g, x, y - 2, 3, '#f0c040');
   } else {
     // Soda can seen from above.
     disc(g, x, y, r, '#7d8492');

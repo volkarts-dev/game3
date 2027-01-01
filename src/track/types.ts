@@ -1,5 +1,5 @@
 export interface Obstacle {
-  kind: 'tyres' | 'stone' | 'can' | 'sprinkler';
+  kind: 'tyres' | 'stone' | 'can';
   x: number;
   y: number;
   r: number;

@@ -3,20 +3,18 @@ import type { Cart } from '../race/cart';
 import type { Race, Racer } from '../race/types';
 import type { SpriteBatch } from '../render/sprite-batch';
 import { STYLE } from '../style';
-import type { Track } from '../track/types';
 import { GOLD, PAPER } from '../ui/theme';
 import type { Particles } from './particles';
 
 const jitter = (n: number) => (Math.random() - 0.5) * n;
 
-/** Add this frame's smoke, dust, sparks and water. New skid marks go into the batch. */
-export function raceEffects(r: SpriteBatch, particles: Particles, race: Race, dt: number, time: number): void {
+/** Add this frame's smoke, dust and sparks. New skid marks go into the batch. */
+export function raceEffects(r: SpriteBatch, particles: Particles, race: Race, dt: number): void {
   for (const { cart, launch } of race.racers) {
     if (launch.push > 0 && race.time > 0) flames(particles, cart, dt);
     tyreMarks(r, particles, cart, dt);
     sparks(particles, cart);
   }
-  sprinklers(particles, race.track, dt, time);
 }
 
 function tyreMarks(r: SpriteBatch, particles: Particles, cart: Cart, dt: number): void {
@@ -55,18 +53,6 @@ function sparks(particles: Particles, cart: Cart): void {
   if (cart.hit <= 35) return;
   for (let i = 0; i < Math.min(12, cart.hit / 12); i++) {
     particles.spawn({ x: cart.x + jitter(10), y: cart.y + jitter(10), vx: jitter(180), vy: jitter(180), color: [255, 226, 120], sprite: 'drop', size: 0.67, alpha: 1, life: 0.3 });
-  }
-}
-
-function sprinklers(particles: Particles, track: Track, dt: number, time: number): void {
-  for (const o of track.obstacles) {
-    if (o.kind !== 'sprinkler') continue;
-    for (const arm of [0, Math.PI]) {
-      if (Math.random() > dt * 70) continue;
-      const a = time * 1.6 + arm;
-      const reach = 45 + Math.random() * 35;
-      particles.spawn({ x: o.x, y: o.y - 3, vx: Math.cos(a) * reach, vy: Math.sin(a) * reach, color: [190, 232, 255], sprite: 'drop', size: 0.67, alpha: 0.8, life: 0.7, drag: 0.6 });
-    }
   }
 }
 

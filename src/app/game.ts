@@ -277,7 +277,7 @@ export class Game {
 
     this.handleEvents();
     this.renderer.batch.clear();
-    raceEffects(this.renderer.batch, this.particles, race, dt, this.clock);
+    raceEffects(this.renderer.batch, this.particles, race, dt);
     this.renderer.printSkids();
     this.particles.step(dt);
 

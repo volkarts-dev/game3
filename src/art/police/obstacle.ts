@@ -8,7 +8,6 @@ export function policeObstacle(g: Ctx, { kind, x, y, r }: Obstacle): void {
   g.globalAlpha = 1;
   if (kind === 'tyres') barrel(g, x, y, r);
   else if (kind === 'stone') cone(g, x, y, r);
-  else if (kind === 'sprinkler') hydrant(g, x, y, r);
   else donut(g, x, y, r);
 }
 
@@ -31,16 +30,6 @@ function cone(g: Ctx, x: number, y: number, r: number): void {
   disc(g, x, y - 1, r - 2.6, '#f6f7ff');
   disc(g, x, y - 1, r - 4, '#ff8a3c');
   disc(g, x, y - 1, 1, '#4a1a08');
-}
-
-/** Sprays water, like the garden sprinkler it stands in for. */
-function hydrant(g: Ctx, x: number, y: number, r: number): void {
-  g.fillStyle = '#8d1a26'; g.fillRect(x - r, y - 2, r * 2 + 1, 5);
-  g.fillStyle = '#c9d0dc'; g.fillRect(x - r, y - 2, 2, 4); g.fillRect(x + r - 1, y - 2, 2, 4);
-  disc(g, x, y, r - 1, '#8d1a26');
-  disc(g, x, y - 2, r - 2, '#e23a3c');
-  disc(g, x, y - 3, r - 4, '#ff7a6c');
-  disc(g, x, y - 3, 1, '#ffe08a');
 }
 
 function donut(g: Ctx, x: number, y: number, r: number): void {

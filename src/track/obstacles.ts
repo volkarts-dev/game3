@@ -24,18 +24,21 @@ export function cornerTyres(crossings: Crossing[], samples: Sample[], halfWidth:
   });
 }
 
-/** Scatter garden objects over the open lawn: a sprinkler first, then stones and a can. */
+/**
+ * Scatter stones and a can over the open lawn. The first spot stays empty: dropping its draw
+ * would move every other object on the existing levels.
+ */
 export function scatter(level: Level, distance: Float32Array): Obstacle[] {
   const rand = random(level.seed);
   const placed: Obstacle[] = [];
   for (let i = 0; i < 400 && placed.length < 8; i++) {
-    const kind = placed.length === 0 ? 'sprinkler' : placed.length === 2 ? 'can' : 'stone';
-    const r = kind === 'stone' ? 6 + Math.floor(rand() * 3) : kind === 'can' ? 8 : 7;
+    const kind = placed.length === 2 ? 'can' : 'stone';
+    const r = placed.length === 0 ? 7 : kind === 'can' ? 8 : 6 + Math.floor(rand() * 3);
     const x = Math.round(BOUNDS.x0 + 14 + rand() * (BOUNDS.x1 - BOUNDS.x0 - 28));
     const y = Math.round(BOUNDS.y0 + 14 + rand() * (BOUNDS.y1 - BOUNDS.y0 - 28));
     if (distance[y * WORLD_W + x] < level.halfWidth + 10 + r) continue;
     if (placed.some((o) => Math.hypot(o.x - x, o.y - y) < 55)) continue;
     placed.push({ kind, x, y, r });
   }
-  return placed;
+  return placed.slice(1);
 }

@@ -19,7 +19,6 @@ export const FIGURE_EIGHT: Level = {
   start: 3,
   seed: 8,
   obstacles: [
-    obstacle('sprinkler', -178, 0, 7),
     obstacle('stone', -128, 26, 8), obstacle('stone', -222, -34, 6),
     obstacle('can', 182, 42, 8), obstacle('stone', 224, -30, 6),
     obstacle('stone', 60, -128, 7), obstacle('stone', -66, 130, 8),
