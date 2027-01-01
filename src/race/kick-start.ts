@@ -21,10 +21,10 @@ export interface Launch {
 /** A pedal that is held since before the race has to be let go first. */
 export const newLaunch = (): Launch => ({ pedal: true, tried: null, push: 0 });
 
-/** Watch for the moment a player accelerates around the start signal. */
+/** Watch for the moment a racer accelerates around the start signal. */
 export function watchPedal(race: Race, racer: Racer, throttle: number): void {
   const { launch } = racer;
-  if (racer.skill || race.time > KICK_WINDOW) return;
+  if (race.time > KICK_WINDOW) return;
   const down = throttle > PEDAL_DOWN;
   const pressed = down && !launch.pedal;
   launch.pedal = down;

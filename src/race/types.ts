@@ -17,7 +17,9 @@ export interface Skill {
   racingLine: number;
   /** How far it drifts from side to side, in pixels. */
   wander: number;
-  /** Seconds until it moves off after the start signal. */
+  /** Chance of a kick start, from 0 to 1. */
+  kickStart: number;
+  /** Seconds until it moves off after the start signal without a kick start. Longer than the kick window. */
   reaction: number;
   /** Mistakes per minute, on average. */
   mistakes: number;

@@ -23,6 +23,7 @@ go back. On OK, A or up accepts the name, and B or down cancels. A player who ha
 the name and press Enter. A name lasts while the players go on to the next race, and is forgotten on the join screen.
 
 Accelerate exactly on GO for a kick start. The first press after the last red light counts, so hammering does not help.
+Computer drivers try it too: the better the driver and the higher the difficulty, the more often it works.
 
 Add `?style=police` to the address for the police style: patrol cars with flashing roof lights, city streets
 with road blocks, and menus to match. Driving, track shapes, menus and best laps are the same in both styles.

@@ -2,6 +2,7 @@ import { mod } from '../core/math';
 import { random } from '../core/random';
 import { TOP_SPEED } from './cart';
 import { IDLE, type Controls } from './controls';
+import { KICK_WINDOW } from './kick-start';
 import { HeadingDriver } from './steer-towards';
 import type { Race, Racer, Skill } from './types';
 
@@ -19,11 +20,21 @@ export class AiDriver {
   private nextSlip: number;
   private slipping = 0;
   private slipSide = 1;
+  /** Race time at which it accelerates. */
+  private startAt: number;
 
   constructor(private skill: Skill, seed: number) {
     this.rand = random(seed);
     this.phase = this.rand() * 10;
     this.nextSlip = this.slipDelay();
+    this.startAt = this.startTime();
+  }
+
+  /** Right around the start signal for a kick start, or a normal reaction. */
+  private startTime(): number {
+    const { kickStart, reaction } = this.skill;
+    if (this.rand() >= kickStart) return reaction;
+    return (this.rand() * 2 - 1) * KICK_WINDOW * 0.8;
   }
 
   private slipDelay(): number {
@@ -33,7 +44,7 @@ export class AiDriver {
   controls(race: Race, racer: Racer, dt: number): Controls {
     const { skill } = this;
     const { cart } = racer;
-    if (race.time < skill.reaction) return IDLE;
+    if (race.time < this.startAt) return IDLE;
     this.updateSlip(dt);
 
     const { samples, step, level } = race.track;

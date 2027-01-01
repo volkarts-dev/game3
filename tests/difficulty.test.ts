@@ -37,6 +37,7 @@ describe('difficulties', () => {
         expect(skill.topSpeed).toBeGreaterThan(easier.topSpeed);
         expect(skill.cornering).toBeGreaterThan(easier.cornering);
         expect(skill.mistakes).toBeLessThan(easier.mistakes);
+        expect(skill.kickStart).toBeGreaterThan(easier.kickStart);
       });
     }
   });

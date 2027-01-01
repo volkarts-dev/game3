@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { AiDriver } from '../src/race/ai-driver';
 import { IDLE, type Controls } from '../src/race/controls';
-import { driversAt, NORMAL } from '../src/race/difficulty';
+import { DIFFICULTIES, driversAt } from '../src/race/difficulty';
 import { KICK_WINDOW } from '../src/race/kick-start';
-import { createRace } from '../src/race/race';
-import type { Race, Skill } from '../src/race/types';
+import { createRace, STEP } from '../src/race/race';
+import type { Race } from '../src/race/types';
 import { buildTrack } from '../src/track/build';
 import { FIGURE_EIGHT } from '../src/track/levels';
 import { autopilot, run } from './helpers';
@@ -11,8 +12,8 @@ import { autopilot, run } from './helpers';
 const track = buildTrack(FIGURE_EIGHT);
 
 /** Start a race with the pedal down whenever `pedal` says so. The steering takes care of itself. */
-function start(pedal: (time: number) => boolean, seconds = 5, skill: Skill | null = null) {
-  const race: Race = createRace(track, [0], 5, [skill]);
+function start(pedal: (time: number) => boolean, seconds = 5) {
+  const race: Race = createRace(track, [0], 5);
   const drive = (): Controls => {
     if (!pedal(race.time)) return IDLE;
     return race.time < 0 ? { ...IDLE, throttle: 1 } : autopilot(track, race.racers[0].cart);
@@ -63,7 +64,23 @@ describe('kick start', () => {
     expect(gain).toBeLessThan(0.8);
   });
 
-  it('is not for computer drivers', () => {
-    expect(start(from(0), 1, driversAt(NORMAL)[0]).launch.tried).toBeNull();
+  it('works for computer drivers as often as their skill says', () => {
+    const starts = 300;
+    for (let d = 0; d < DIFFICULTIES.length; d++) {
+      for (const skill of driversAt(d)) {
+        let kicks = 0;
+        for (let seed = 0; seed < starts; seed++) {
+          const race = createRace(track, [0], 5, [skill]);
+          const driver = new AiDriver(skill, seed * 7919);
+          // Only the moments around the start signal matter.
+          race.time = -KICK_WINDOW - 0.05;
+          run(race, 2 * KICK_WINDOW + 0.1, () => driver.controls(race, race.racers[0], STEP));
+          const { tried } = race.racers[0].launch;
+          expect(tried).not.toBe('early');
+          if (tried === 'kick') kicks++;
+        }
+        expect(Math.abs(kicks / starts - skill.kickStart), `${skill.driver} at ${DIFFICULTIES[d].name}`).toBeLessThan(0.08);
+      }
+    }
   });
 });
